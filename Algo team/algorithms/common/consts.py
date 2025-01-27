@@ -7,19 +7,25 @@ INDOOR = True
 # | robot dimensions |
 # +------------------+
 
-ROBOT_WIDTH = 25
-ROBOT_HEIGHT = 28
+ROBOT_WIDTH = 25    # Changable
+ROBOT_HEIGHT = 28   # Changable
 ROBOT_ACTUAL_WIDTH = 18.8
 ROBOT_ACTUAL_HEIGHT = 23
 ROBOT_VERT_OFFSET = (ROBOT_HEIGHT - ROBOT_ACTUAL_HEIGHT) / 2
 
-# +--------------------+
-# | collision checking |
-# +--------------------+
+# +-------------------------------+
+# | Way Points for locations      |
+# | - Used for collision checking |
+# +-------------------------------+
 """
-  # TODO: Measureable
-  WPS: Waypoints
-  Measure using Bottom Left of Robot
+    WPS: Waypoints
+    FL: Front Left
+    FR: Front Right
+    BR: Back Right
+    BL: Back Left
+    Each tuple is given as (x, y, theta) where x and y are the coordinates of the corners and theta is the angle of the corner 
+    This is assuming that the robot is at the same location 
+    # TODO: Change the waypoints to the actual waypoints
 """
 # Indoor (SCSE Lounge)
 # WPS_FL_IN = [(0, 0, 0), (1.1375, 6.125, 0), (-1.1375, 11.375, 0), (-2.8438, 15.75, 0), (-6.825, 19.25, 0), (-15.3563, 24.5, 0), (-22.75, 26.25, 1.5707963267948966)]
@@ -148,11 +154,17 @@ BR_Y_BOUND = [OBSTACLE_WIDTH/2 + ROBOT_HEIGHT,
               OBSTACLE_WIDTH/2 + (BR_B*BACKWARDS_A_B_MULTIPLIER) + ROBOT_WIDTH/2 - ROBOT_VERT_OFFSET]
 
 ROBOT_BTM_LEFT_CIRCLE_RAD = 2 # indicates bottom left of the robot footprint (used in algorithms/simulator)
+
+# +-------------------------+
+# | Minumum camera distance |
+# +-------------------------+
 ROBOT_MIN_CAMERA_DIST = 20
 
-# -------- deprecated --------
+# +----------------+
+# | Turning Radius | 
+# +----------------+
+# +---------- potentially will change to a function that takes in the speed of the robot
 ROBOT_TURNING_RADIUS = 25
-# -------- ---------- --------
 
 # +----------------+
 # | map dimensions |
@@ -161,9 +173,9 @@ ROBOT_TURNING_RADIUS = 25
 TK_SCALE = 2
 MAP_WIDTH = 200 
 MAP_HEIGHT = 200
-GRID_WIDTH = 5 # for display on simulator
-SNAP_COORD = _DIST_STR # for cell snap (coords) 5. Max value < 1.5* min(DIST_BL, DIST_BR, ... DIST_FW)
-SNAP_THETA = 15 # for cell snap (theta) 15
+GRID_WIDTH = 5          # Simulator uses this to draw the grid
+SNAP_COORD = _DIST_STR  # for cell snap (coords) 5. Max value < 1.5* min(DIST_BL, DIST_BR, ... DIST_FW)
+SNAP_THETA = 15         # for cell snap (theta) 15
 
 # +-----------------+
 # | robot movements |

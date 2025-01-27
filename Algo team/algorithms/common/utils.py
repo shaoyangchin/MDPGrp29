@@ -40,12 +40,14 @@ def rotate_vector(
     return np.array([v[0]*cos(theta) - v[1]*sin(theta), v[0]*sin(theta) + v[1]*cos(theta)])
 
 
+# Not used
 def euclidean(
     st: Position,
     end: Position
 ) ->  float:
     return ((st.y - end.y)**2 + (st.x - end.x)**2)**.5
 
+# Not used
 def evaluate_parametric(
     center_x: float,
     center_y: float,
@@ -65,6 +67,7 @@ def evaluate_parametric(
     return [x, y]
 
 
+# Not used
 def parse_map_str(s: str) -> Tuple[List[int], List["Obstacle"]]:
     obs = list(map(lambda x:x.split(','), s.split('|')))
     return [int(o[0]) for o in obs], [Obstacle(int(o[1])*10, int(o[2])*10, _mappings[o[3]]) for o in obs]

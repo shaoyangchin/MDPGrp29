@@ -13,6 +13,9 @@
       - [Simulator Mode Output Schema](#simulator-mode-output-schema)
       - [Live Mode Output Schema](#live-mode-output-schema)
 
+# Changable Variables
+
+
 # Setup Instructions
 
 1. In the `/algorithms` directory, create a python virtual environment and activate it.
