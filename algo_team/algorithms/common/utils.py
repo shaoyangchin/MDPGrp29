@@ -40,7 +40,6 @@ def rotate_vector(
     return np.array([v[0]*cos(theta) - v[1]*sin(theta), v[0]*sin(theta) + v[1]*cos(theta)])
 
 
-# Not used
 def euclidean(
     st: Position,
     end: Position

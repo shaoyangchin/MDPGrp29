@@ -14,7 +14,35 @@
       - [Live Mode Output Schema](#live-mode-output-schema)
 
 # Changable Variables
+In `/algorithms/common/consts.py` directory
+- All waypoints coordinate system [(x, y, radian)]
+- Robot_width   (breadth)
+- Robot_height  (length)
+- Indoor        (boolean)
+- MAX_X_ERR, MAX_Y_ERR (Dictate the node boundaries used in A* search)
+- BACKWARDS_A_B_MULTIPLIER (Boundaries of potential obstacles in the path of the robot)
+- ROBOT_MIN_CAMERA_DIST
+- ROBOT_TURNING_RADIUS (Used in dubins path)
+- TURNING_RADIUS (Used in stm_commands)
 
+In `/algorithms/common/utils.py` directory
+- euclidean function
+
+In `/algorithms/robot/stm_commands.py` directory
+- convert_segments_to_commands (Change according to the schema used in STM)
+- original return is example
+``` bash
+[["left,77,forward,0", 4, 4, 2], ["center,0,forward,1", 8, 2, 1]]
+[["command given to STM in string form (direction of turn, ??? (suspect is angle of turn, will need to adjust according to STM and test it out), direction of movement after turn, distance moved after turn)", x-coord end-pos, y-coord end-pos, direction-facing end-pos]]
+```
+
+In `main.py`
+- SNAP is being added after every instruction of stm_commands to indicate when to take the photo
+- example of SNAP command (probably)
+``` bash
+[["SNAP1", 4, 4, 2], ["SNAP2", 8, 2, 1]]
+```
+- FIN is used to indicate that algorithm has ended and can stop taking pictures, last live Command
 
 # Setup Instructions
 
