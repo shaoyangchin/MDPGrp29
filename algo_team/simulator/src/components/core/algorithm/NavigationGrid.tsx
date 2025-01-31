@@ -6,13 +6,15 @@ import { AlgoTestDataInterface } from "../../../tests/algorithm";
 
 interface NavigationGridProps {
   robotPosition: Position;
+  robotPositions: Position[];
   obstacles: Obstacle[];
   canAddObstacle: boolean;
   setSelectedTest: React.Dispatch<React.SetStateAction<AlgoTestDataInterface>>;
+  showPath: boolean;
 }
 
 export const NavigationGrid = (props: NavigationGridProps) => {
-  const { robotPosition, obstacles, canAddObstacle, setSelectedTest } = props;
+  const { robotPosition, robotPositions, obstacles, canAddObstacle, setSelectedTest, showPath } = props;
 
   const handleAddObstacle = (x: number, y: number, d: number) => {
     setSelectedTest((prev) => {
@@ -30,50 +32,42 @@ export const NavigationGrid = (props: NavigationGridProps) => {
       return updated;
     });
   };
+
   const handleChangeObstacleDirection = (
     x: number,
     y: number,
     new_d: number
   ) => {
     setSelectedTest((prev) => {
-      const obstacleToChange = prev.obstacles.filter(
-        (o) => o.x === x && o.y === y
-      )[0];
-      const remainingObstacles = prev.obstacles.filter(
-        (o) => o.x !== x || o.y !== y
-      );
-      const updated = {
-        obstacles: [
-          ...remainingObstacles,
-          {
-            id: obstacleToChange.id,
-            x: obstacleToChange.x,
-            y: obstacleToChange.y,
-            d: new_d,
-          },
-        ],
-      };
-      return updated;
+      const updatedObstacles = prev.obstacles.map((obstacle) => {
+        if (obstacle.x === x && obstacle.y === y) {
+          return { ...obstacle, d: new_d };
+        }
+        return obstacle;
+      });
+      return { ...prev, obstacles: updatedObstacles };
     });
   };
 
   const grid = createHTMLGrid(
     robotPosition,
+    robotPositions,
     obstacles,
     canAddObstacle,
     handleAddObstacle,
-    handleChangeObstacleDirection
+    handleChangeObstacleDirection,
+    showPath
   );
+
   addHTMLGridLables(grid);
 
   return (
-    <div>
-      {/* Grid */}
-      <table>
+    <div className="grid-container">
+      <table className="grid-table">
         <tbody>
-          {grid.map((row) => {
-            return <tr>{row.map((column) => column)}</tr>;
-          })}
+          {grid.map((row, rowIndex) => (
+            <tr key={rowIndex}>{row}</tr>
+          ))}
         </tbody>
       </table>
     </div>

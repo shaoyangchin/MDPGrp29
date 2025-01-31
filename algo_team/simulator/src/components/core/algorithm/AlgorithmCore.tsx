@@ -162,6 +162,8 @@ export const AlgorithmCore = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep, totalSteps, startAnimation, isManualAnimation]);
 
+  const [showPath, setShowPath] = useState(true);
+
   return (
     <CoreContainter title="Algorithm Simulator">
       {/* Server Status */}
@@ -274,12 +276,21 @@ export const AlgorithmCore = () => {
         </div>
       )}
 
+      {/* Toggle Button */}
+      <div className="mb-4 flex justify-center">
+        <Button onClick={() => setShowPath(!showPath)}>
+          {showPath ? "Hide Path" : "Show Path"}
+        </Button>
+      </div>
+
       {/* Navigation Grid */}
       <NavigationGrid
         robotPosition={currentRobotPosition ?? ROBOT_INITIAL_POSITION}
+        robotPositions={robotPositions ?? []} 
         obstacles={selectedTest.obstacles}
         canAddObstacle={selectedTestEnum === AlgoTestEnum.Custom}
         setSelectedTest={setSelectedTest}
+        showPath={showPath}
       />
     </CoreContainter>
   );

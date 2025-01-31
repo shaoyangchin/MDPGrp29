@@ -15,10 +15,12 @@ import { convertThetaToDirection } from "./conversions";
  * */
 export const createHTMLGrid = (
   robotPosition: Position,
+  robotPositions: Position[],
   obstacles: Obstacle[],
   canAddObstacle: boolean,
   handleAddObstacle: (x: number, y: number, d: number) => void,
-  handleChangeObstacleDirection: (x: number, y: number, new_d: number) => void
+  handleChangeObstacleDirection: (x: number, y: number, new_d: number) => void,
+  showPath: boolean
 ) => {
   const grid: React.ReactNode[][] = [];
 
@@ -58,41 +60,41 @@ export const createHTMLGrid = (
             handleChangeObstacleDirection
           )
         );
-      }
-      // Empty Cell
-      else
+      } 
+      // Cell Contains Path
+      else if (
+        showPath && robotPositions.some((pos) => pos.x === x && pos.y === y)
+      ) {
+        currentRow.push(
+          <td
+            key={`cell-${x}-${y}`}
+            className="border border-orange-900 w-8 h-8 align-middle text-center bg-green-500"
+          />
+        );
+      } else {
         currentRow.push(
           createHTMLGridCellEmpty(x, y, canAddObstacle, handleAddObstacle)
         );
+      }
     }
+
     grid.push(currentRow);
   }
+
   return grid;
 };
 
-// ---------- Helper Functions - HTML ---------- //
-/**
- * Creates a `<td />` for an empty cell
- * @used_by createHTMLGrid()
- */
-const createHTMLGridCellEmpty = (
+export const createHTMLGridCellEmpty = (
   x: number,
   y: number,
   canAddObstacle: boolean,
   handleAddObstacle: (x: number, y: number, d: number) => void
 ) => {
-  if (!canAddObstacle) {
-    return (
-      <td id={`cell-${x}-${y}`} className="border border-orange-900 w-8 h-8" />
-    );
-  }
-
   return (
     <td
-      id={`cell-${x}-${y}`}
-      className="border border-orange-900 w-8 h-8 cursor-pointer hover:bg-amber-400 hover:border-t-4 hover:border-t-red-700"
-      onClick={() => handleAddObstacle(x, y, 1)} // Default North Facing
-      title="Add obstacle"
+      key={`cell-${x}-${y}`}
+      className="border border-orange-900 w-8 h-8 align-middle text-center bg-grey cursor-pointer hover:bg-amber-100"
+      onClick={() => canAddObstacle && handleAddObstacle(x, y, 0)}
     />
   );
 };
