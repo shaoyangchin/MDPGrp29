@@ -15,6 +15,8 @@ from shared.position import Coordinate_Vector
 from math import pi
 import time
 
+from robot.stm_commands import convert_segments_to_commands
+
 class AlgoInputMode(Enum):
   SIMULATOR = "simulator"
   LIVE = "Live"
@@ -90,7 +92,9 @@ def main(algo_input: AlgoInput):
 
     algo_type = algo_input["algo_type"]
     print("Algorithm: ", algo_type)
-    algo = HamiltonianSearch(map=map, src=start_coord_vec, algo_type = algo_type)
+    print("Obstacles: ", obstacles)
+    print("start_coord_vec: ", start_coord_vec)
+    algo = HamiltonianSearch(map=map, source=start_coord_vec, algo_type = algo_type)
 
     min_perm, paths = algo.search()
 
@@ -104,6 +108,37 @@ def main(algo_input: AlgoInput):
             simulator_algo_output.append(Coordinate_Vector(-1, -1, -1))
         
         return simulator_algo_output
+
+    if algo_server_mode == AlgoInputMode.LIVE:
+      current_perm = 1
+      stm_commands = []
+
+      for path in paths:
+        commands = convert_segments_to_commands(path)
+        stm_commands.extend(commands)
+
+        # Add SNAP1 command after each path (from one obstacle to another) (For Raspberry Pi Team to know when to scan the image)
+        stm_commands.append([f"SNAP{min_perm[current_perm]}", commands[-1][1]])
+        current_perm += 1 # Increment by current_perm to access the next obstacle_id
+        
+      
+      algoOutputLiveCommands: list[AlgoOutputLiveCommand] = [] # Array of commands
+      for command in stm_commands:
+        algoOutputLiveCommands.append(AlgoOutputLiveCommand(
+          cat="control",
+          value=command[0],
+          end_position=command[1]
+        ))
+    
+      # Add FIN as the last command (For Raspberry Pi Team to know that the algorithm has ended)
+      algoOutputLiveCommands.append(AlgoOutputLiveCommand(
+        cat="control",
+        value="FIN",
+        end_position=algoOutputLiveCommands[-1].end_position
+      ))
+
+      return algoOutputLiveCommands
+
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

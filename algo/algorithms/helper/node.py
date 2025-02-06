@@ -22,9 +22,9 @@ class Node:
         self.f = g + h
 
         # TODO: can be changed to a different data structure (can have a class that stores these variables instead)
-        self.v = v # prev motion's vert direction
-        self.s = s
-        self.d = d
+        self.v = v # prev motion's vert direction, -1: bwd, 1: fwd
+        self.s = s # prev motion's steering direction, -1: left, 0: straight, 1: fwd
+        self.d = d # dist
 
         self.parent = parent
 

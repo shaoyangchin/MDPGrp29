@@ -102,14 +102,6 @@ class Map:
             o_t_y_coord = obs.y + OBSTACLE_WIDTH # Top y coordinate
             o_l_x_coord = obs.x # Left x coordinate
             o_r_x_coord = obs.x + OBSTACLE_WIDTH # Right x coordinate
-            print("Coordinates of the obstacle")
-            print("Top y coordinate: ", o_t_y_coord)
-            print("Bottom y coordinate: ", o_b_y_coord)
-            print("Left x coordinate: ",  o_l_x_coord)
-            print("Right x coordinate: ", o_r_x_coord)
-
-            print("Robot corners")
-            print(robot_corners)
 
             for robot_corner_x, robot_corner_y in robot_corners:
                 if o_l_x_coord <= robot_corner_x <= o_r_x_coord and o_b_y_coord <= robot_corner_y <= o_t_y_coord:
@@ -124,7 +116,6 @@ class Map:
                 (o_r_x_coord, o_b_y_coord) # obstacle's bottom right coord
             ):
                 i += 1
-                print(i, "th iteration")
                 inside = False
                 for robot_edge in robot_edges:
                     A, B = robot_edge[0], robot_edge[1]
@@ -158,9 +149,8 @@ class Map:
                         inside = not inside
                         continue
                 if inside:
-                    print(i, "th corner found to be inside the polygon")
                     return False
-            return not inside
+            # return not inside
         return True
     
     def blocking_obstacles(

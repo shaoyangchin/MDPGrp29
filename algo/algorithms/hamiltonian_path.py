@@ -47,24 +47,30 @@ class SearchProcess(mp.Process):
         self.done = done
         self.i = i
         self.algo_type = algo_type
+        logger.info(f'Spawning P{i}')
     
     def _search(
         self,
         start: int,
         end: int
     ) -> float:
+        
+        logger.info(f'P{self.i} start search {start, end}')
+
         match (self.algo_type):
             case AlgoType.EXHAUSTIVE_ASTAR:
                 path = self.astar.search(self.coord_vector[start], self.coord_vector[end])
                 return path[-1].f if path else MAX_ASTAR_F_COST
     
     def run(self):
-        while True:
+        while 1:
             try:
                 start, end = self.todo.get()
                 self.done.put((start, end, self._search(start, end)))
             except:
                 logger.info(f'P{self.i} finished')
+                print(f'P{self.i} finished')
+                return
 
 class HamiltonianSearch:
     def __init__(
@@ -76,11 +82,12 @@ class HamiltonianSearch:
     ):
         self.astar = AStar(map)
         self.source = source
-        self.coord_vector_list = [source] + [o.robot_coord_vector for o in map.obstacles]
+        self.coord_vector_list = [source] + [o.robot_coord_vector() for o in map.obstacles]
         self.n = n
         self.algo_type = algo_type
     
     def search(self, top_n: int = 3):
+        print("----- Start Hamiltonian Search -----")
         start = time.time()
         n = len(self.coord_vector_list)
         m = int(n*n - n - (n-1))
@@ -89,16 +96,18 @@ class HamiltonianSearch:
         todo = mp.Queue()
         done = mp.Queue()
 
+
         for r in range(n):
             for c in range(n):
                 if r != c and c != 0:
                     todo.put((r,c))
-        
+
         for i in range(self.n):
             p = SearchProcess(self.coord_vector_list, self.astar, todo, done, i, self.algo_type)
             p.daemon = True
             p.start()
         
+
         while m:
             r, c, f = done.get()
             edges[r][c] = f
@@ -124,6 +133,7 @@ class HamiltonianSearch:
             cost, perm = heapq.heappop(h)
             f = 0
             logger.info(f'Calculating path for {perm}')
+            print(f'Calculating path for {perm}')
 
             for i in range(1,n):
                 segment = self.astar.search(prev, self.coord_vector_list[perm[i]])
