@@ -19,7 +19,7 @@ class Obstacle:
         self.x = x
         self.y = y
         self.facing = facing
-        # self.middle = (x + OBSTACLE_WIDTH / 2, y + OBSTACLE_WIDTH / 2)
+        self.middle = (x + OBSTACLE_WIDTH / 2, y + OBSTACLE_WIDTH / 2)
 
     def robot_coord_vector(self) -> Coordinate_Vector:
         x = self.x
@@ -29,8 +29,8 @@ class Obstacle:
         padding = (ROBOT_WIDTH - OBSTACLE_WIDTH) / 2
 
         if self.facing == Direction.NORTH:
-            y += ROBOT_MIN_CAMERA_DIST + OBSTACLE_WIDTH + ROBOT_HEIGHT
-            x += padding + OBSTACLE_WIDTH
+            y += OBSTACLE_WIDTH + ROBOT_MIN_CAMERA_DIST + ROBOT_HEIGHT
+            x += OBSTACLE_WIDTH + padding
             theta = -pi/2
         elif self.facing == Direction.SOUTH:
             y -= ROBOT_MIN_CAMERA_DIST + ROBOT_HEIGHT

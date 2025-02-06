@@ -58,7 +58,7 @@ def bwd_right(vector: "Coordinate_Vector") -> "Coordinate_Vector":
     bwd_vector = calc_vector(vector.theta - pi, DIST_BR[1])
 
     vector_copy = vector.copy()
-    vector_copy.add(right_vector, bwd_vector)
+    vector_copy.add(right_vector + bwd_vector)
 
     vector_copy.theta += pi/2
 
