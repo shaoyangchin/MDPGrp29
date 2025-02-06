@@ -1,5 +1,5 @@
 import React from "react";
-import { FaGithub } from "react-icons/fa";
+
 export const PageFooter = () => {
   return (
     <footer className="flex justify-center gap-2">
