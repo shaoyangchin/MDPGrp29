@@ -13,7 +13,7 @@ export const AppFeatureSelector = (props: AppFeatureSelectorProps) => {
 
   return (
     <div className="relative mt-4 flex justify-center">
-      <div className="relative min-w-[210px] bg-orange-900 text-white px-2 py-1 rounded shadow-xl">
+      <div className="relative min-w-[210px] bg-primary text-accent px-2 py-1 rounded shadow-xl">
         {/* Selector */}
         <div
           className="flex items-center justify-between cursor-pointer gap-2"
@@ -29,47 +29,24 @@ export const AppFeatureSelector = (props: AppFeatureSelectorProps) => {
         </div>
 
         {/* Options */}
-        <div
-          className={`${
-            !isOpen && "invisible translate-y-1"
-          } absolute top-10 left-0 flex flex-col gap-3 bg-orange-900 px-2 py-2 rounded w-full cursor-pointer transition-all`}
-        >
-          {AppFeatures.map((currentFeature) => (
-            <AppFeatureSelectorOptions
-              key={currentFeature}
-              selectedFeature={selectedFeature}
-              setSelectedFeature={setSelectedFeature}
-              setIsOpen={setIsOpen}
-              currentFeature={currentFeature}
-            />
-          ))}
-        </div>
+        {isOpen && (
+          <div className="absolute top-full left-0 w-full bg-primary text-accent mt-1 rounded shadow-lg">
+            {Object.values(AppFeaturesEnum).map((feature) => (
+              <div
+                key={feature}
+                className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:bg-secondary"
+                onClick={() => {
+                  setSelectedFeature(feature);
+                  setIsOpen(false);
+                }}
+              >
+                {AppFeaturesLogoMap[feature]}
+                <span>{feature}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
-  );
-};
-
-interface AppFeatureSelectorOptionsProps extends AppFeatureSelectorProps {
-  setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  currentFeature: AppFeaturesEnum;
-}
-
-const AppFeatureSelectorOptions = (props: AppFeatureSelectorOptionsProps) => {
-  const { selectedFeature, setSelectedFeature, setIsOpen, currentFeature } =
-    props;
-
-  return (
-    <div
-      className={`flex items-center gap-2 hover:text-orange-300 hover:font-bold ${
-        selectedFeature === currentFeature && "font-bold text-orange-300"
-      }`}
-      onClick={() => {
-        setIsOpen(false);
-        setSelectedFeature(currentFeature);
-      }}
-    >
-      {AppFeaturesLogoMap[currentFeature]}
-      <span>{currentFeature}</span>
     </div>
   );
 };
@@ -80,11 +57,6 @@ export enum AppFeaturesEnum {
   Symbol_Recognition = "Symbol Recognition",
   Rasberry_Pi = "Rasberry Pi",
 }
-const AppFeatures = [
-  AppFeaturesEnum.Algorithm,
-  AppFeaturesEnum.Symbol_Recognition,
-  AppFeaturesEnum.Rasberry_Pi,
-];
 const AppFeaturesLogoMap = {
   [AppFeaturesEnum.Algorithm]: <FaSitemap />,
   [AppFeaturesEnum.Symbol_Recognition]: <FaEye />,

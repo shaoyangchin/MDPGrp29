@@ -13,7 +13,7 @@ export const Layout = (props: LayoutProps) => {
   return (
     <>
       <Toaster />
-      <div className="p-4 min-h-[100vh] bg-gradient-to-b from-orange-100 to-orange-200 text-orange-900 flex flex-col">
+      <div className="p-4 min-h-[100vh] bg-gradient-to-b from-primary to-secondary text-accent flex flex-col">
         {/* Header */}
         <PageHeader />
 

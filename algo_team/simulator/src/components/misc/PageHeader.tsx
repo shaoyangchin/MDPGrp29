@@ -4,8 +4,8 @@ import { TypeAnimation } from "react-type-animation";
 export const PageHeader = () => {
   return (
     <div className="flex flex-col items-center justify-center">
-      {/* Logo */}
-      <img src="/logo.png" alt="logo" />
+      {/* Logo
+      <img src="/logo.png" alt="logo" /> */}
 
       {/* Title */}
       <div className="font-rationale font-bold text-[42px] text-center">
@@ -16,23 +16,13 @@ export const PageHeader = () => {
       {/* Subtitle */}
       <TypeAnimation
         sequence={[
-          "A Real-time Robotic Car System...",
+          "A robotic car system",
           1000, // wait 1s
-          "A Real-time Robotic Car System that autonomously tranverse a known area.",
-          1000,
-          "A Real-time Robotic Car System that detects images with image recognition.",
-          1000,
-          "A Real-time Robotic Car System that avoids obstacles intelligently.",
-          1000,
-          "A Real-time Robotic Car System that transmits and receive control signals from a mobile device.",
-          1000,
-          "A Real-time Robotic Car System that simulates physical robot and algorithms in software.",
-          1000,
         ]}
-        wrapper="span"
-        speed={75}
-        className="font-rationale text-[24px] text-center"
+        wrapper="div"
+        cursor={true}
         repeat={Infinity}
+        className="text-[24px] text-accent text-center"
       />
     </div>
   );
