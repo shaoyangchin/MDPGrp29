@@ -191,3 +191,30 @@ async def algo_simulator(algo_input: AlgoInput):
    runtime = time.time() - start_time
 
    return {"positions": positions, "runtime": "{:.4f} seconds".format(runtime) }
+
+@app.get("/algo/live/simple-test", response_model=AlgoOutputLive, tags=["Algorithm"])
+async def algo_live_test():
+  """To test algo and endpoint on the server in live mode"""
+  # Basic Mock Data
+  live_algo_input: AlgoInput = {
+    "cat": "obstacles",
+    "value": {
+      "obstacles": [
+        { "id": 1, "x": 15, "y": 10, "d": 4 }, # 10cm grid (x, y)
+        { "id": 2, "x": 1, "y": 18, "d": 2 }, # 10cm grid (x, y)
+      ],
+      "mode": 0 # Task 1
+    },
+    "server_mode": AlgoInputMode.LIVE,
+    "algo_type": AlgoType.EXHAUSTIVE_ASTAR,
+  }
+  commands = main(live_algo_input)
+  
+  return { "commands": commands }
+
+@app.post("/algo/live", response_model=AlgoOutputLive, tags=["Algorithm"])
+async def algo_live(algo_input: AlgoInput):
+  """Main endpoint for live mode"""
+  commands = main(algo_input.model_dump())
+
+  return { "commands": commands }
