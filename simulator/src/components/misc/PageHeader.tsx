@@ -8,22 +8,15 @@ export const PageHeader = () => {
       <img src="/logo.png" alt="logo" /> */}
 
       {/* Title */}
-      <div className="font-rationale font-bold text-[42px] text-center">
+      <div className="font-mono font-bold text-[42px] text-center">
         <div>[SC2079]</div>
         <div>Multi-Disciplinary Design Project</div>
       </div>
 
       {/* Subtitle */}
-      <TypeAnimation
-        sequence={[
-          "A robotic car system",
-          1000, // wait 1s
-        ]}
-        wrapper="div"
-        cursor={true}
-        repeat={Infinity}
-        className="text-[24px] text-accent text-center"
-      />
+      <div className="font-mono text-center text-[18px] mt-2">
+        [Group 29 - Simulator]
+      </div>
     </div>
   );
 };

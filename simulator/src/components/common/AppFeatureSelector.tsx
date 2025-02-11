@@ -54,11 +54,11 @@ export const AppFeatureSelector = (props: AppFeatureSelectorProps) => {
 // Helpers
 export enum AppFeaturesEnum {
   Algorithm = "Algorithm",
-  Symbol_Recognition = "Symbol Recognition",
-  Rasberry_Pi = "Rasberry Pi",
+  // Symbol_Recognition = "Symbol Recognition",
+  // Rasberry_Pi = "Rasberry Pi",
 }
 const AppFeaturesLogoMap = {
   [AppFeaturesEnum.Algorithm]: <FaSitemap />,
-  [AppFeaturesEnum.Symbol_Recognition]: <FaEye />,
-  [AppFeaturesEnum.Rasberry_Pi]: <FaBrain />,
+  // [AppFeaturesEnum.Symbol_Recognition]: <FaEye />,
+  // [AppFeaturesEnum.Rasberry_Pi]: <FaBrain />,
 };
