@@ -1,4 +1,3 @@
-import heapq
 from math import pi
 import numpy as np
 
@@ -35,6 +34,7 @@ from shared.constants import (
     MAX_THETA_ERR
 )
 import logging
+from heapdict import heapdict
 
 logger = logging.getLogger('ASTAR')
 
@@ -93,7 +93,6 @@ class AStar:
         start = node.coord_vec
 
         for v, s, d, mv, f in self.moves:
-
             next_coord_vec = f(start)
             next_tup = next_coord_vec.snap().to_tuple()
 
@@ -105,16 +104,9 @@ class AStar:
 
             next_node = Node(next_coord_vec.snap(), next_coord_vec, node.g + d, euclidean(next_coord_vec, self.end), node, v, s, d)
 
-            if self.open_h.get(next_tup, -1) > next_node.f:
-                for i, br in enumerate(self.open):
-                    if br == next_node:
-                        br.f = -1
-                        heapq._siftdown(self.open, 0, i)
-                        heapq.heappop(self.open)
-                        break
-            
-            heapq.heappush(self.open, next_node)
-            self.open_h[next_tup] = next_node.f
+            # Simplified logic using heapdict
+            if next_tup not in self.open or self.open[next_tup].f > next_node.f:
+                self.open[next_tup] = next_node
 
     def _set_bounds(self):
         vv = calc_vector(self.end.theta, 1)
@@ -139,20 +131,21 @@ class AStar:
 
         self.end = end
         end_node = Node(end, end, 0, 0)
-        self.open = [Node(start.snap(), start, 0, 0)]
-        self.open_h = {}
+        start_node = Node(start.snap(), start, 0, 0)
+        
+        # Initialize heapdict instead of list and dictionary
+        self.open = heapdict()
+        self.open[start_node.snap_coord_vec.to_tuple()] = start_node
         self.closed = []
-        # self._set_bounds()
+        
         logger.info(f'Start search from {start} to {end}')
         print(f'Start search from {start} to {end}')
 
         self._set_bounds()
 
         while self.open:
-            node = heapq.heappop(self.open)
-            
-            # TODO: see if this can be changed
-            tup = node.snap_coord_vec.to_tuple()
+            # Use heapdict's popitem() instead of heapq.heappop()
+            tup, node = self.open.popitem()
 
             logger.debug(f'{node} {node.parent}')
 
@@ -164,8 +157,13 @@ class AStar:
             self.closed.append(tup)
             self._expand(node)
 
-            for o in self.open[:5]:
+            # Modified debug logging for open set
+            count = 0
+            for tup, o in self.open.items():
+                if count >= 5:
+                    break
                 logger.debug(f'{o.coord_vec}, {o}')
+                count += 1
         
         logger.info(f'Unable to reach {end} from {start}')
         print(f'Unable to reach {end} from {start}')
