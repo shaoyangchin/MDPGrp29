@@ -17,47 +17,11 @@ import time
 
 from robot.stm_commands import convert_segments_to_commands
 
-class AlgoInputMode(Enum):
-  SIMULATOR = "simulator"
-  LIVE = "Live"
-
-class AlgoInputValueObstacle(BaseModel):
-  id: int # obstacle_id
-  x: int
-  y: int
-  d: int
-
-class AlgoInputValue(BaseModel):
-  obstacles: list[AlgoInputValueObstacle]
-  mode: int
-
-class AlgoInput(BaseModel):
-  cat: str = "obstacles"
-  value: AlgoInputValue
-  server_mode: Optional[AlgoInputMode] = AlgoInputMode.LIVE
-  algo_type: Optional[AlgoType] = AlgoType.EXHAUSTIVE_ASTAR
-
-class AlgoOutputSimulatorPosition(BaseModel):
-  x: int
-  y: int
-  theta: float
-
-class AlgoOutputSimulator(BaseModel):
-  positions: list[AlgoOutputSimulatorPosition]
-  runtime: str
-
-class AlgoOutputLivePosition(BaseModel):
-  x: int
-  y: int
-  d: int
-
-class AlgoOutputLiveCommand(BaseModel):
-  cat: str = "control"
-  value: str
-  end_position: AlgoOutputLivePosition
-
-class AlgoOutputLive(BaseModel):
-  commands: list[AlgoOutputLiveCommand]
+from models.algo_input import AlgoInput
+from models.algo_output_sim import AlgoOutputSimulator
+from models.algo_output_live import AlgoOutputLive
+from models.algo_output_live_cmd import AlgoOutputLiveCommand
+from models.algo_input_mode import AlgoInputMode
 
 if __name__ == '__main__':
   mp.freeze_support() # Needed to run child processes (multiprocessing)
@@ -68,6 +32,7 @@ def _extract_obstacles_from_input(input_obstacles, algo_server_mode):
     grid_pos_to_c_pos_multiplier = SNAP_COORD
     if algo_server_mode == AlgoInputMode.LIVE:
     # Don't understand this
+    # Change this according to android UI grid (probably)
     # Live mode uses 10cm grid format (so need to *2 to align with algo's 5cm grid format)
         grid_pos_to_c_pos_multiplier *= 2
     
