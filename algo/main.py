@@ -10,7 +10,7 @@ from enum import Enum
 from typing import Optional
 
 from algorithms.hamiltonian_path import HamiltonianSearch, AlgoType
-from shared.utils import _mappings as Int_to_Direction_mappings
+from shared.utils import _mappings as Int_to_Direction_mappings, euclidean
 from shared.position import Coordinate_Vector
 from math import pi
 import time
@@ -22,11 +22,18 @@ from models.algo_output_sim import AlgoOutputSimulator
 from models.algo_output_live import AlgoOutputLive
 from models.algo_output_live_cmd import AlgoOutputLiveCommand
 from models.algo_input_mode import AlgoInputMode
+from typing import List
+from algorithms.astar import AStar
+from shared.enums import ArrowDirection
+from robot.move import (
+    fwd_left,
+    fwd_right,
+)
 
 if __name__ == '__main__':
   mp.freeze_support() # Needed to run child processes (multiprocessing)
 
-def _extract_obstacles_from_input(input_obstacles, algo_server_mode):
+def _extract_obstacles_from_input(input_obstacles, algo_server_mode) -> List[Obstacle]:
     obstacles = []
 
     grid_pos_to_c_pos_multiplier = SNAP_COORD
@@ -51,17 +58,65 @@ def main(algo_input: AlgoInput):
     algo_task_mode = algo_input["value"]["mode"]
 
     obstacles = _extract_obstacles_from_input(algo_input["value"]["obstacles"], algo_server_mode)
-
-    start_coord_vec = Coordinate_Vector(x=0, y=0, theta=pi/2)
     map = Map(obstacles=obstacles)
 
-    algo_type = algo_input["algo_type"]
-    print("Algorithm: ", algo_type)
-    print("Obstacles: ", obstacles)
-    print("start_coord_vec: ", start_coord_vec)
-    algo = HamiltonianSearch(map=map, source=start_coord_vec, algo_type = algo_type)
+    if algo_task_mode == 0:
+  
+      start_coord_vec = Coordinate_Vector(x=0, y=0, theta=pi/2)
+      algo_type = algo_input["algo_type"]
+      print("Algorithm: ", algo_type)
+      print("Obstacles: ", obstacles)
+      print("start_coord_vec: ", start_coord_vec)
+      algo = HamiltonianSearch(map=map, source=start_coord_vec, algo_type = algo_type)
 
-    min_perm, paths = algo.search()
+      min_perm, paths = algo.search()
+    
+    elif algo_task_mode == 1:
+    
+  
+      start_coord_vec = Coordinate_Vector(x=0, y=0, theta=0)
+      # find the euclidean distance between each of the 2 obstacles and the start point
+      # go to the obstacle with the shortest distance first (can use astar search)
+      # once reached, image recognition will be done, depending on the image, go to either left or right
+      # repeat the process for the next obstacle and the start point
+      # finally, go back to the start point
+
+      astar = AStar(map)
+      remaining_obstacles = obstacles.copy()
+      current_position = start_coord_vec
+      paths = []
+      arrow_directions = [ArrowDirection.LEFT, ArrowDirection.RIGHT]
+
+
+      while remaining_obstacles:
+      # Find the obstacle with the least Euclidean distance
+            min_distance = float('inf')
+            closest_obstacle = None
+            for obstacle in remaining_obstacles:
+                distance = euclidean(current_position, obstacle.robot_coord_vector())
+                if distance < min_distance:
+                    min_distance = distance
+                    closest_obstacle = obstacle
+
+            # Perform A* search to the closest obstacle
+            path = astar.search(current_position, closest_obstacle.robot_coord_vector())
+            print(f"Path to obstacle {closest_obstacle}: {path}")
+
+            paths.append(path)
+
+            # Update current position to the position of the closest obstacle
+            current_position = path[-1].coord_vec
+
+            arrow_direction = arrow_directions.pop()
+            if arrow_direction == ArrowDirection.LEFT:
+               current_position = fwd_left(current_position)
+
+            elif arrow_direction == ArrowDirection.RIGHT:
+                current_position = fwd_right(current_position)
+
+            # Remove the closest obstacle from the list
+            remaining_obstacles.remove(closest_obstacle)
+
 
     if algo_server_mode == AlgoInputMode.SIMULATOR:
         simulator_algo_output = []

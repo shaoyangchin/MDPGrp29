@@ -31,3 +31,7 @@ class TurnDirection(Enum):
     """Clockwise or anticlockwise"""
     CLOCKWISE = 0
     ANTICLOCKWISE = 1
+
+class ArrowDirection(Enum):
+    LEFT = 0
+    RIGHT = 1
