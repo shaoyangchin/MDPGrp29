@@ -28,7 +28,7 @@ import { ServerStatus } from "./ServerStatus";
 import useFetch from "../../../hooks/useFetch";
 import { AlgoInput, AlgoType } from "../../../schemas/algo_input";
 import { AlgoOutput } from "../../../schemas/algo_output";
-import { AlgorithmSelector } from "./AlgorithmSelector";
+// import { AlgorithmSelector } from "./AlgorithmSelector";
 
 export const AlgorithmCore = () => {
   const fetch = useFetch();
@@ -179,12 +179,12 @@ export const AlgorithmCore = () => {
       />
 
       {/* Select ALgorithm */}
-      <AlgorithmSelector
+      {/* <AlgorithmSelector
         selectedAlgoTypeEnum={selectedAlgoTypeEnum}
         setSelectedAlgoTypeEnum={setSelectedAlgoTypeEnum}
         setAlgoRuntime={setAlgoRuntime}
         setRobotPositions={setRobotPositions}
-      />
+      /> */}
 
       {/* Run Algo */}
       <div className="mb-4 flex justify-center">

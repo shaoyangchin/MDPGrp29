@@ -1,4 +1,5 @@
 from enum import Enum
+from itertools import permutations
 import multiprocessing as mp
 from typing import List
 from shared.position import Coordinate_Vector
@@ -13,19 +14,9 @@ MAX_ASTAR_F_COST = 99999
 logger = logging.getLogger('HAMILTONIAN PATH')
 
 def _permutate(n: int, start_from_zero: bool) -> List[List[int]]:
-    res = []
-
-    def helper(curr: List[int]):
-        if len(curr) == n:
-            res.append(curr)
-            return
-        for i in range(n):
-            if i not in curr:
-                helper([*curr, i])
-    helper([])
     if start_from_zero:
-        res = list(filter(lambda p: p[0] == 0, res))
-    return res
+        return [perm for perm in permutations(range(n)) if perm[0] == 0]
+    return list(permutations(range(n)))
 
 class AlgoType(Enum):
     EXHAUSTIVE_ASTAR = "Exhaustive Astar"
@@ -121,8 +112,9 @@ class HamiltonianSearch:
         h = []
 
         for i, perm in enumerate(perms):
-            cost = sum([edges[perm[i]][perm[i + 1]] for i in range(n-1)])
-            heapq.heappush(h, (cost, perm))
+            h = [(sum(edges[perm[i]][perm[i + 1]] for i in range(n - 1)), perm) for perm in perms]
+            heapq.heapify(h)
+
         
         loc_mn_path = []
         loc_mn_f = float('inf')

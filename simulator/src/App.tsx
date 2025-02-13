@@ -11,7 +11,7 @@ function App() {
   );
 
   return (
-    <div id="app-container" className="font-poppins">
+    <div id="app-container" font-mono>
       <Layout>
         <AppFeatureSelector
           selectedFeature={selectedFeature}
@@ -20,10 +20,10 @@ function App() {
 
         {/* Feature-specific Content */}
         {selectedFeature === AppFeaturesEnum.Algorithm && <AlgorithmCore />}
-        {selectedFeature === AppFeaturesEnum.Symbol_Recognition && (
+        {/* {selectedFeature === AppFeaturesEnum.Symbol_Recognition && (
           <SymbolRecognitionCore />
         )}
-        {selectedFeature === AppFeaturesEnum.Rasberry_Pi && <RasberryPiCore />}
+        {selectedFeature === AppFeaturesEnum.Rasberry_Pi && <RasberryPiCore />} */}
       </Layout>
     </div>
   );
