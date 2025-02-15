@@ -87,11 +87,12 @@ class Map:
         ### 1. whether the robot's coordinates are within the map
 
         if not (
-            self._valid_map_coordinates(*robot_bl_coord)
-            and self._valid_map_coordinates(*robot_tl_coord)
-            and self._valid_map_coordinates(*robot_tr_coord)
-            and self._valid_map_coordinates(*robot_br_coord)
+            self._valid_map_coordinates(*robot_bl_coord + _EPS)
+            and self._valid_map_coordinates(*robot_tl_coord + _EPS)
+            and self._valid_map_coordinates(*robot_tr_coord + _EPS)
+            and self._valid_map_coordinates(*robot_br_coord + _EPS)
         ):
+            # print(f"this is the position of the robot when it goes out of the map {robot_corners}")
             return False
     
 
@@ -119,7 +120,7 @@ class Map:
                 inside = False
                 for robot_edge in robot_edges:
                     A, B = robot_edge[0], robot_edge[1]
-
+                    # print(f"this is A:{A} and this is B:{B}")
                     if A[1] > B[1]:
                         A, B = B, A
                     
@@ -140,7 +141,7 @@ class Map:
                         robot_edge_gradient = float('inf')
                     
                     try:
-                        obstacle_corner_to_robot_bottom_gradient = (obstacle_corner_y - A[0]) / (obstacle_corner_x - A[0])
+                        obstacle_corner_to_robot_bottom_gradient = (obstacle_corner_y - A[1]) / (obstacle_corner_x - A[0])
                     except ZeroDivisionError:
                         obstacle_corner_to_robot_bottom_gradient = float('inf')
                     

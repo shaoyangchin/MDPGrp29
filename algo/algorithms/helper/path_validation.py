@@ -21,7 +21,7 @@ def has_collision(
 
         if movement == Movement.FWD_LEFT:
                 wps = WPS_FL
-        elif movement == Movement.BWD_RIGHT:
+        elif movement == Movement.BWD_LEFT:
                 wps = WPS_BL
         elif movement == Movement.FWD_RIGHT:
                 wps = WPS_FR
