@@ -111,9 +111,12 @@ class HamiltonianSearch:
         start2 = time.time()
         h = []
 
-        for i, perm in enumerate(perms):
-            h = [(sum(edges[perm[i]][perm[i + 1]] for i in range(n - 1)), perm) for perm in perms]
-            heapq.heapify(h)
+        # for i, perm in enumerate(perms):
+        #     h = [(sum(edges[perm[i]][perm[i + 1]] for i in range(n - 1)), perm) for perm in perms]
+        #     heapq.heapify(h)
+
+        h = [(sum(edges[perm[i]][perm[i + 1]] for i in range(n - 1)), perm) for perm in perms]
+        heapq.heapify(h)
 
         
         loc_mn_path = []
@@ -154,4 +157,4 @@ class HamiltonianSearch:
             print(f'Time (pathfinding) {time.time() - start2} s')
             print(f'Total runtime {time.time() - start} s')
             
-            return min_perm, loc_mn_path
+        return min_perm, loc_mn_path

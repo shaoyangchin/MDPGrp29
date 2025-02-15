@@ -94,15 +94,26 @@ class AStar:
 
         for v, s, d, mv, f in self.moves:
             next_coord_vec = f(start)
+            
+            # Check if the entire path between start and next_coord_vec is collision-free
+            if has_collision(start, mv, self.map):
+                continue
+                
             next_tup = next_coord_vec.snap().to_tuple()
+            if next_tup in self.closed:
+                continue
 
-            if next_tup in self.closed or has_collision(start, mv, self.map):
+            # Additional validation for the final position
+            if not self.map.is_valid_robot_positions(next_coord_vec, self.map.obstacles):
                 continue
             
             # TODO: Penalty system
             # can add a penalty here if there is a change in direction to the robot movement (robot changes its movement vertically or horizontally)
+            penalty = 0
+            if v != node.v or s != node.s:
+                penalty = 40
 
-            next_node = Node(next_coord_vec.snap(), next_coord_vec, node.g + d, euclidean(next_coord_vec, self.end), node, v, s, d)
+            next_node = Node(next_coord_vec.snap(), next_coord_vec, node.g + penalty + d, euclidean(next_coord_vec, self.end), node, v, s, d)
 
             # Simplified logic using heapdict
             if next_tup not in self.open or self.open[next_tup].f > next_node.f:
@@ -139,7 +150,7 @@ class AStar:
         self.closed = []
         
         logger.info(f'Start search from {start} to {end}')
-        print(f'Start search from {start} to {end}')
+        # print(f'Start search from {start} to {end}')
 
         self._set_bounds()
 
@@ -151,7 +162,7 @@ class AStar:
 
             if self._goal(node.coord_vec):
                 logger.info(f'Found goal {end_node}')
-                print(f'Found goal {end_node}')
+                # print(f'Found goal {end_node}')
                 return self._reconstruct(node)
             
             self.closed.append(tup)
@@ -170,15 +181,16 @@ class AStar:
 
         return []
     
-    def _reconstruct(
-            self,
-            last: "Node"
-    ) -> List["Node"]:
-        
+    def _reconstruct(self, last: "Node") -> List["Node"]:
         res = []
-
-        while last:
+        max_steps = 10000  # Arbitrary large number as a safety check
+        steps = 0
+        while last and steps < max_steps:
             res.append(last)
             last = last.parent
+            steps += 1
+        
+        if steps == max_steps:
+            logger.warning("Path reconstruction exceeded maximum steps. Possible infinite loop.")
         
         return res[::-1]
