@@ -22,6 +22,7 @@ from models.algo_output_sim import AlgoOutputSimulator
 from models.algo_output_live import AlgoOutputLive
 from models.algo_output_live_cmd import AlgoOutputLiveCommand
 from models.algo_input_mode import AlgoInputMode
+from models.algo_output_live_pos import AlgoOutputLivePosition
 
 if __name__ == '__main__':
   mp.freeze_support() # Needed to run child processes (multiprocessing)

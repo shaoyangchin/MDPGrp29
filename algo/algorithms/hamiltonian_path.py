@@ -153,7 +153,6 @@ class HamiltonianSearch:
                 print("f < MAX_ASTAR_F_COST")
                 print(f'Time (pathfinding) {time.time() - start2} s')
                 print(f'Total runtime {time.time() - start} s')
-                print(f'this is path: {path[0][0]}')
                 return perm, path
             
             print(f'Time (pathfinding) {time.time() - start2} s')
