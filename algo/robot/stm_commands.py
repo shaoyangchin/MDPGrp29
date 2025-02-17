@@ -1,5 +1,5 @@
 import math
-from typing import List
+from typing import List, Union
 from shared.position import Coordinate_Vector
 from algorithms.helper.node import Node
 
@@ -75,7 +75,7 @@ def can_merge_nodes(
 
 def convert_segments_to_commands(
     segments: List["Node"]
-) -> list[list[str | Coordinate_Vector]]:
+) -> List[List[Union[str, Coordinate_Vector]]]:
     '''
         Converts Path Segments to Commands
 
