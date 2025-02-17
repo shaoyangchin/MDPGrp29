@@ -48,10 +48,11 @@ class SearchProcess(mp.Process):
         
         logger.info(f'P{self.i} start search {start, end}')
 
-        match (self.algo_type):
-            case AlgoType.EXHAUSTIVE_ASTAR:
-                path = self.astar.search(self.coord_vector[start], self.coord_vector[end])
-                return path[-1].f if path else MAX_ASTAR_F_COST
+        # match (self.algo_type):
+        #     case AlgoType.EXHAUSTIVE_ASTAR:
+        if self.algo_type == AlgoType.EXHAUSTIVE_ASTAR:    
+            path = self.astar.search(self.coord_vector[start], self.coord_vector[end])
+            return path[-1].f if path else MAX_ASTAR_F_COST
     
     def run(self):
         while 1:
@@ -152,6 +153,7 @@ class HamiltonianSearch:
                 print("f < MAX_ASTAR_F_COST")
                 print(f'Time (pathfinding) {time.time() - start2} s')
                 print(f'Total runtime {time.time() - start} s')
+                print(f'this is path: {path[0][0]}')
                 return perm, path
             
             print(f'Time (pathfinding) {time.time() - start2} s')

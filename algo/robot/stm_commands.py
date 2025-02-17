@@ -107,6 +107,10 @@ def convert_segments_to_commands(
     for segment in segments:
         if segment.v == 1: # prev motion's vert direction, -1: bwd, 1: fwd
             if segment.s == -1:  # prev motion's steering direction, -1: left, 0: straight, 1: fwd
+                # TODO: change the stm commands according to what stm team wants
+                #       left, right, center, forward, reverse
+                #       FC, FR, FL, BC, BR, BL
+                
                 result.append([
                     "left,77,forward,0",
                     AlgoOutputLivePosition(
