@@ -6,7 +6,7 @@ from typing import Optional
 from multiprocessing import Process
 from stm import STMSerialService
 
-def convert_diff_to_stm(direction: int) -> str:
+def convert_direction_to_stm(direction: int) -> str:
     if direction == 1:
         return "FC010"
     elif direction == 2:
@@ -79,19 +79,16 @@ def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSer
         print(response.status_code, response.text)
 
     elif command == "MOVE":
-        if len(tokens) < 3:
+        if len(tokens) < 2:
             print("Invalid FACE command. Format: MOVE, dx, dy")
             return
 
-        dx = int(tokens[1])
-        dy = int(tokens[2])
+        direction = int(tokens[1])
 
         if stm_service:
-            stm_service.send_message(convert_diff_to_stm(dx, dy))
+            stm_service.send_message(convert_direction_to_stm(direction))
             time.sleep(1)
             stm_service.send_message("#####")
-
-        return convert_diff_to_stm(dx, dy)
 
     else:
         print("Unknown command received.")

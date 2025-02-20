@@ -57,7 +57,7 @@ class AndroidBluetoothService:
             data = self.client_socket.recv(1024)
             message = data.strip().decode("utf-8")
             print(f"Received from Android: {message}")
-            potential_message = parse_message(message, self.obstacle_grid, self.stm_service)
+            parse_message(message, self.obstacle_grid, self.stm_service)
             return message
         except OSError as e:
             print(f"Error receiving message from Android: {e}")
