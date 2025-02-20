@@ -166,7 +166,7 @@ async def algo_live_test():
     "cat": "obstacles",
     "value": {
       "obstacles": [
-        { "id": 1, "x": 15, "y": 10, "d": 4 }, # 10cm grid (x, y)
+        { "id": 1, "x": 15, "y": 10, "d": 3 }, # 10cm grid (x, y)
         { "id": 2, "x": 1, "y": 18, "d": 2 }, # 10cm grid (x, y)
       ],
       "mode": 0 # Task 1

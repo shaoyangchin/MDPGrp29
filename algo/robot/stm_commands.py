@@ -251,17 +251,17 @@ def convertThetatoNumericDirection(theta):
     '''
     # East
     if -math.pi / 4 <= theta and theta < math.pi / 4:
-        return 3
+        return 1
     # North
     elif math.pi / 4 <= theta and theta <= 3 * math.pi / 4:
-        return 1
+        return 0
     # West
     elif (3 * math.pi / 4 < theta and theta <= math.pi) or (-math.pi <= theta and theta < -3 * math.pi / 4):
-        return 4
+        return 3
     # South
     elif (-3 * math.pi / 4 <= theta and theta <= -math.pi / 4):
         return 2
     
     # Default: North
-    return 1
+    return 0
 
