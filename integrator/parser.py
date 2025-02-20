@@ -6,15 +6,19 @@ from typing import Optional
 from multiprocessing import Process
 from stm import STMSerialService
 
-def convert_diff_to_stm(dx: int, dy: int) -> str:
-    if dx == -1 and dy == 0:
+def convert_diff_to_stm(direction: int) -> str:
+    if direction == 1:
         return "FC010"
-    elif dx == 0 and dy == 1:
-        return "FR010"
-    elif dx == 1 and dy == 0:
+    elif direction == 2:
         return "BC010"
-    elif dx == 0 and dy == -1:
-        return "FL010"
+    elif direction == 3:
+        return "FL090"
+    elif direction == 4:
+        return "FR090"
+    elif direction == 5:
+        return "BL090"
+    elif direction == 6:
+        return "BR090"
 
 def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
     """
@@ -84,7 +88,7 @@ def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSer
 
         if stm_service:
             stm_service.send_message(convert_diff_to_stm(dx, dy))
-            time.sleep(2)
+            time.sleep(1)
             stm_service.send_message("#####")
 
         return convert_diff_to_stm(dx, dy)
