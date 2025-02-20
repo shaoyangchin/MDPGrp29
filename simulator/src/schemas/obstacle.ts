@@ -1,9 +1,9 @@
 /** The direction an Obstacle's image is facing */
 export enum ObstacleDirection {
-  N = 1,
+  N = 0,
   S = 2,
-  E = 3,
-  W = 4,
+  E = 1,
+  W = 3,
 }
 
 /** Obstacle with it's (x, y) co-ordinates, image face direction, and id */
