@@ -45,7 +45,12 @@ class CommunicationManager:
           4. Groups the commands into batches (each batch contains commands until a SNAP command is encountered).
           5. Sends each group over the STM serial connection.
         """
-        self.snap()
+
+        payload = self.snap()
+        android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+        if self.verify_bullseye(payload):
+            # TODO : emit the STM rotating command
+            print("VERIFIED BULLSEYE")
 
         # self.stm_service.send_message("GCXXX")
         # time.sleep(3)
