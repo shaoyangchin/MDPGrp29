@@ -1,3 +1,5 @@
+from enum import Enum
+
 ALGO_POST_PATH = "http://127.0.0.1:8000/algo/live"
 
 # TODO : Check if these are right with the STM team
@@ -46,3 +48,9 @@ SYMBOL_MAP = {
 
 INVERTED_SYMBOL_MAP = {value: key for key, value in SYMBOL_MAP.items()}
 RETRY_LIMIT = 3
+
+class Direction(Enum):
+    NORTH = 0
+    EAST = 1
+    SOUTH = 2
+    WEST = 3

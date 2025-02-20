@@ -8,6 +8,7 @@ from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
 from ultralytics import YOLO
+from constants import Direction
 
 
 @dataclass
@@ -27,13 +28,13 @@ class CommunicationManager:
         # Set the STM service's robot update callback to update the obstacle grid.
         self.stm_service.robot_update_callback = self.update_robot_location
 
-    def update_robot_location(self, x: int, y: int) -> None:
+    def update_robot_location(self, x: int, y: int, direction: Direction) -> None:
         """
         From STM -> RPI
         Callback to update the robot's position on the obstacle grid held by the Android service.
         """
-        print(f"Updating robot location to: ({x}, {y})")
-        self.android_service.obstacle_grid.update_robot_position(x, y)
+        print(f"Updating robot location to: ({x}, {y}, {direction})")
+        self.android_service.obstacle_grid.update_robot_position(x, y, direction)
 
     def start_process(self) -> None:
         """
@@ -47,7 +48,8 @@ class CommunicationManager:
         """
 
         payload = self.snap()
-        android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+        closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+        android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
         if self.verify_bullseye(payload):
             # TODO : emit the STM rotating command
             print("VERIFIED BULLSEYE")
