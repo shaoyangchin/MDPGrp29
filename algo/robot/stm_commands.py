@@ -112,7 +112,7 @@ def convert_segments_to_commands(
                 #       FC, FR, FL, BC, BR, BL
                 
                 result.append([
-                    "left,77,forward,0",
+                    "FL090",
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -121,7 +121,7 @@ def convert_segments_to_commands(
                 ])
             elif segment.s == 0:
                 result.append([
-                    "center,0,forward," + str(int(segment.d)),
+                    "FC" + str(int(segment.d)),
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -130,7 +130,7 @@ def convert_segments_to_commands(
                 ])
             elif segment.s == 1:
                 result.append([
-                    "right,102,forward,0",
+                    "FR090",
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -140,7 +140,7 @@ def convert_segments_to_commands(
         elif segment.v == -1:
             if segment.s == -1:
                 result.append([
-                    "left,111,reverse,0",
+                    "BL090",
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -149,7 +149,7 @@ def convert_segments_to_commands(
                 ])
             elif segment.s == 0:
                 result.append([
-                    "center,0,reverse," + str(int(segment.d)),
+                    "BC" + str(int(segment.d)),
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -158,7 +158,7 @@ def convert_segments_to_commands(
                 ])
             elif segment.s == 1:
                 result.append([
-                    "right,71,reverse,0",
+                    "BR090",
                     AlgoOutputLivePosition(
                         x = segment.snap_coord_vec.x // GRID_CELL_CM,
                         y = segment.snap_coord_vec.y // GRID_CELL_CM,
@@ -170,17 +170,17 @@ def convert_segments_to_commands(
     resultCombined = []
     n = 0
     for i in range(len(result)):
-        string = result[i][0].split(',')
+        string = result[i][0]
         if i == 0:
             resultCombined.append(result[i])
             n = 0
-        elif string[0] != "center":
+        elif string[1] != "C":
             resultCombined.append(result[i])
             n += 1
         else:
-            prevstr = resultCombined[n][0].split(',')
-            if string[0] == prevstr[0] and string[2] == prevstr[2]:
-                new = string[0]+','+string[1]+','+string[2]+','+str(int(string[3])+int(prevstr[3]))
+            prevstr = resultCombined[n][0]
+            if string[0] == prevstr[0] and string[1] == prevstr[1]:
+                new = string[0:2]+str(int(string[2:5])+int(prevstr[2:5]))
                 resultCombined[n] = [new, result[i][1]]
             else:
                 resultCombined.append(result[i])
@@ -199,9 +199,9 @@ def convert_segments_to_commands(
         if distance == 0:
             return 0
         
-        if direction == "forward":
+        if direction == "F":
             return distance-1
-        elif direction == "reverse":
+        elif direction == "R":
             if distance < 50:
                 return distance
             else:
@@ -210,15 +210,20 @@ def convert_segments_to_commands(
     # Get translated straight distance to early/late stop the robot to get desired distance travelled
     for i in range(len(resultCombined)):
         result = resultCombined[i][0]
-        split_result = result.split(",")
 
         # Skip if command is a turn command
-        if split_result[0] != "center":
+        if result[1] != "C":
             continue
 
-        direction, distance = split_result[2], int(split_result[3])
-        split_result[3] = str(_get_translated_straight_distance(direction, distance))
-        resultCombined[i][0] = ",".join(split_result)
+        direction, distance = result[0], int(result[2:5])
+        dist_str = str(_get_translated_straight_distance(direction, distance))
+        if len(dist_str) == 1:
+            dist_str = "00" + dist_str
+        elif len(dist_str) == 2:
+            dist_str = "0" + dist_str
+        else:
+            dist_str = dist_str
+        resultCombined[i][0] = result[0:2] + dist_str
     
     return resultCombined
 
