@@ -1,4 +1,5 @@
 from typing import List, Optional
+from constants import Direction
 
 class ObstacleGrid:
     def __init__(self, width: int = 20, height: int = 20):
@@ -11,6 +12,7 @@ class ObstacleGrid:
         ]
         # Robot position (x, y); initially not set.
         self.robot_position: Optional[tuple] = (0, 0)
+        self.robot_direction: Direction = Direction.NORTH
 
     def add_obstacle(self, obs_id: str, x: int, y: int) -> None:
         """Add an obstacle with the given ID at coordinate (x, y)."""
@@ -46,10 +48,11 @@ class ObstacleGrid:
         else:
             print("Coordinates out of range for FACE command.")
 
-    def update_robot_position(self, x: int, y: int) -> None:
+    def update_robot_position(self, x: int, y: int, direction: Direction) -> None:
         if 0 <= x < self.width and 0 <= y < self.height:
             self.robot_position = (x, y)
-            print(f"Robot position updated to: ({x}, {y})")
+            self.robot_direction = direction
+            print(f"Robot position updated to: ({x}, {y}) with direction {direction}")
         else:
             print("Robot position out of range.")
 
@@ -77,7 +80,47 @@ class ObstacleGrid:
                         line += f"[{obs_id}:{face_str}] "
             print(line)
 
-    
+    def find_closest_obstacle_in_direction(self) -> Optional[str]:
+        """
+        Finds the closest obstacle in the robot's current facing direction.
+        The robot's position is (x, y) and the direction is given by self.robot_direction.
+        Only obstacles directly in line (i.e., same row for EAST/WEST or same column for NORTH/SOUTH)
+        are considered.
+        
+        Returns:
+            The obstacle ID (a string) if found, otherwise None.
+        """
+        if self.robot_position is None:
+            print("Robot position is not set.")
+            return None
+
+        rx, ry = self.robot_position
+
+        if self.robot_direction == Direction.NORTH:
+            # Scan upward (increasing y) along the same column.
+            for y in range(ry + 1, self.height):
+                if self.grid[y][rx] is not None:
+                    return self.grid[y][rx].get("obs_id")
+        elif self.robot_direction == Direction.EAST:
+            # Scan to the right (increasing x) along the same row.
+            for x in range(rx + 1, self.width):
+                if self.grid[ry][x] is not None:
+                    return self.grid[ry][x].get("obs_id")
+        elif self.robot_direction == Direction.SOUTH:
+            # Scan downward (decreasing y) along the same column.
+            for y in range(ry - 1, -1, -1):
+                if self.grid[y][rx] is not None:
+                    return self.grid[y][rx].get("obs_id")
+        elif self.robot_direction == Direction.WEST:
+            # Scan to the left (decreasing x) along the same row.
+            for x in range(rx - 1, -1, -1):
+                if self.grid[ry][x] is not None:
+                    return self.grid[ry][x].get("obs_id")
+        
+        # No obstacle found in the direction the robot is facing.
+        return "ASLKDJ"
+
+
     # NOTE: JING RONG SAYS TO USE "Live" not "live"
     def to_json(self, mode: int = 0, server_mode: str = "Live", algo_type: str = "Exhaustive Astar") -> dict:
         """
