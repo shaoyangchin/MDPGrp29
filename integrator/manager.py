@@ -1,5 +1,4 @@
-import json
-import requests
+import time
 
 from dataclasses import dataclass, field
 from typing import List, Dict, Any
@@ -35,6 +34,9 @@ class CommunicationManager:
           4. Groups the commands into batches (each batch contains commands until a SNAP command is encountered).
           5. Sends each group over the STM serial connection.
         """
+        stm_service.send_message("GCXXX")
+        time.sleep(3)
+        stm_service.send_message("G0XXX")
         # 1. Convert the obstacle grid into JSON.
         # obstacles_json = self.android_service.obstacle_grid.to_json()
         # print("Obstacles JSON:")
