@@ -4,10 +4,10 @@ from shared.position import Coordinate_Vector
 from shared.enums import Direction
 
 _mappings = {
-    '1': Direction.NORTH,
+    '0': Direction.NORTH,
+    '1': Direction.EAST,
     '2': Direction.SOUTH,
-    '3': Direction.EAST,
-    '4': Direction.WEST
+    '3': Direction.WEST
 }
 
 def calc_vector(theta: float, 
