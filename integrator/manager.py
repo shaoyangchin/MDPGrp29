@@ -105,6 +105,7 @@ class CommunicationManager:
                     current_group = []
                 # Optionally, process the SNAP command separately if needed.
                 payload = self.snap()
+                android_service.send_message(f"TARGET, {android_service.obstacle_grid.robot_position[0]}, {android_service.obstacle_grid.robot_position[1]}, {payload[0]}")
                 if self.verify_bullseye(payload):
                     # TODO : emit the STM rotating command
                     continue
