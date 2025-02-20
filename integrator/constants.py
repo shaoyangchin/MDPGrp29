@@ -2,4 +2,47 @@ ALGO_POST_PATH = "http://127.0.0.1:8000/algo/live"
 
 # TODO : Check if these are right with the STM team
 BAUD_RATE = 115200
-SERIAL_PORT = "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0002-if00-port0"
+# SERIAL_PORT = "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0002-if00-port0"
+SERIAL_PORT = "/dev/ttyUSB0"
+
+SAVE_DIR = "./savedimages"
+OUTPUT_DIR = "./savedyoloimages"  # Directory to save YOLO output images
+MODEL_PATH = "bestv3.pt"
+
+SYMBOL_MAP = {
+    "NA": "NA",
+    "10": "Bullseye",
+    "11": "One",
+    "12": "Two",
+    "13": "Three",
+    "14": "Four",
+    "15": "Five",
+    "16": "Six",
+    "17": "Seven",
+    "18": "Eight",
+    "19": "Nine",
+    "20": "A",
+    "21": "B",
+    "22": "C",
+    "23": "D",
+    "24": "E",
+    "25": "F",
+    "26": "G",
+    "27": "H",
+    "28": "S",
+    "29": "T",
+    "30": "U",
+    "31": "V",
+    "32": "W",
+    "33": "X",
+    "34": "Y",
+    "35": "Z",
+    "36": "Up",
+    "37": "Down",
+    "38": "Right",
+    "39": "Left",
+    "40": "Stop"
+}
+
+INVERTED_SYMBOL_MAP = {value: key for key, value in SYMBOL_MAP.items()}
+RETRY_LIMIT = 3
