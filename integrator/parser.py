@@ -10,11 +10,11 @@ def convert_diff_to_stm(dx: int, dy: int) -> str:
     if dx == -1 and dy == 0:
         return "FC010"
     elif dx == 0 and dy == 1:
-        return "FR050"
+        return "FR010"
     elif dx == 1 and dy == 0:
-        return "BC050"
+        return "BC010"
     elif dx == 0 and dy == -1:
-        return "FL050"
+        return "FL010"
 
 def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
     """
