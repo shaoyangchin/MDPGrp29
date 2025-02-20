@@ -1,14 +1,29 @@
+import time
 import requests
 from grid import ObstacleGrid
 from constants import ALGO_POST_PATH
+from typing import Optional
+from multiprocessing import Process
+from stm import STMSerialService
 
-def parse_message(message: str, grid: ObstacleGrid) -> None:
+def convert_diff_to_stm(dx: int, dy: int) -> str:
+    if dx == -1 and dy == 0:
+        return "FC010"
+    elif dx == 0 and dy == 1:
+        return "FR050"
+    elif dx == 1 and dy == 0:
+        return "BC050"
+    elif dx == 0 and dy == -1:
+        return "FL050"
+
+def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
     """
     Parses incoming messages of the forms:
       - MSG, <anything>
       - ADD, obs_id, x, y
       - SUB, obs_id
       - FACE, x, y, dir
+      - MOVE, dx, dy
     and updates the obstacle grid accordingly.
     """
     tokens = [token.strip() for token in message.split(",")]
@@ -58,6 +73,21 @@ def parse_message(message: str, grid: ObstacleGrid) -> None:
 
         response = requests.post(ALGO_POST_PATH, json=json_data)
         print(response.status_code, response.text)
+
+    elif command == "MOVE":
+        if len(tokens) < 3:
+            print("Invalid FACE command. Format: MOVE, dx, dy")
+            return
+
+        dx = int(tokens[1])
+        dy = int(tokens[2])
+
+        if stm_service:
+            stm_service.send_message(convert_diff_to_stm(dx, dy))
+            time.sleep(2)
+            stm_service.send_message("#####")
+
+        return convert_diff_to_stm(dx, dy)
 
     else:
         print("Unknown command received.")
