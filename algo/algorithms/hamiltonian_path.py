@@ -84,6 +84,7 @@ class HamiltonianSearch:
         n = len(self.coord_vector_list)
         m = int(n*n - n - (n-1))
         perms = _permutate(n, True)
+        print(f"this is permutations: {len(perms)}")
         edges = [[0 for _ in range(n)] for _ in range(n)]
         todo = mp.Queue()
         done = mp.Queue()
