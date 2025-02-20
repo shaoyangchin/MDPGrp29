@@ -10,7 +10,7 @@ class ObstacleGrid:
             [None for _ in range(width)] for _ in range(height)
         ]
         # Robot position (x, y); initially not set.
-        self.robot_position: Optional[tuple] = None
+        self.robot_position: Optional[tuple] = (0, 0)
 
     def add_obstacle(self, obs_id: str, x: int, y: int) -> None:
         """Add an obstacle with the given ID at coordinate (x, y)."""
