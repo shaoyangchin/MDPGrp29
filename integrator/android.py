@@ -7,9 +7,11 @@ from typing import Optional, Any
 from dataclasses import dataclass, field
 from grid import ObstacleGrid
 from parser import parse_message
+from stm import STMSerialService
 
 @dataclass
 class AndroidBluetoothService:
+    stm_service: Optional[STMSerialService] = None
     service_name: str = "MDPGRP29-RPI"
     uuid: str = "00001101-0000-1000-8000-00805f9b34fb"
     server_socket: Optional[bluetooth.BluetoothSocket] = field(default=None, init=False)
@@ -49,14 +51,13 @@ class AndroidBluetoothService:
 
     def receive_message(self) -> str:
         """
-        Receives a single message from the connected Bluetooth client.
         Returns the decoded message as a string.
         """
         try:
             data = self.client_socket.recv(1024)
             message = data.strip().decode("utf-8")
             print(f"Received from Android: {message}")
-            parse_message(message, self.obstacle_grid)
+            potential_message = parse_message(message, self.obstacle_grid, self.stm_service)
             return message
         except OSError as e:
             print(f"Error receiving message from Android: {e}")
@@ -64,7 +65,7 @@ class AndroidBluetoothService:
         except Exception as e:
             print(f"Failed to parse message: {e}")
 
-    def android_receiver(self) -> None:
+    def android_receiver(self) -> str:
         """
         Continuously receives messages from the connected Android device.
         """
@@ -90,6 +91,7 @@ class AndroidBluetoothService:
         """
         Sends a message to the connected Bluetooth client.
         """
+        print(f"android.py : send_message {message}")
         try:
             if self.client_socket:
                 self.client_socket.send(message.encode("utf-8"))
@@ -105,24 +107,24 @@ if __name__ == "__main__":
     # Create an instance of BluetoothService.
     bt_service = AndroidBluetoothService()
 
-    # bt_service.initialize_socket()
-    # receiver_process = bt_service.start_receiver_process()
+    bt_service.initialize_socket()
+    receiver_process = bt_service.start_receiver_process()
 
-    # test the parsing of the messages, 
-    # this is a test case that will work, given from @JR
-    test_messages = [
-        # Obstacle 1
-        "ADD, 1, 10, 2",
-        "FACE, 10, 2, 1",
-        # Obstacle 2
-        "ADD, 2, 4, 13",
-        "FACE, 4, 13, 2",
-        # send it over to test
-        "START"
-    ]
-    for msg in test_messages:
-        parse_message(msg, bt_service.obstacle_grid)
-    bt_service.obstacle_grid.print_grid()
-    print(bt_service.obstacle_grid.to_json())
+    # # test the parsing of the messages, 
+    # # this is a test case that will work, given from @JR
+    # test_messages = [
+    #     # Obstacle 1
+    #     "ADD, 1, 10, 2",
+    #     "FACE, 10, 2, 1",
+    #     # Obstacle 2
+    #     "ADD, 2, 4, 13",
+    #     "FACE, 4, 13, 2",
+    #     # send it over to test
+    #     "START"
+    # ]
+    # for msg in test_messages:
+    #     parse_message(msg, bt_service.obstacle_grid)
+    # bt_service.obstacle_grid.print_grid()
+    # print(bt_service.obstacle_grid.to_json())
 
-    # receiver_process.join()
+    receiver_process.join()

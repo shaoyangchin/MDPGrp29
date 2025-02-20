@@ -19,6 +19,7 @@ class CommunicationManager:
 
     def update_robot_location(self, x: int, y: int) -> None:
         """
+        From STM -> RPI
         Callback to update the robot's position on the obstacle grid held by the Android service.
         """
         print(f"Updating robot location to: ({x}, {y})")
@@ -35,35 +36,35 @@ class CommunicationManager:
           5. Sends each group over the STM serial connection.
         """
         # 1. Convert the obstacle grid into JSON.
-        obstacles_json = self.android_service.obstacle_grid.to_json()
-        print("Obstacles JSON:")
-        print(json.dumps(obstacles_json, indent=2))
+        # obstacles_json = self.android_service.obstacle_grid.to_json()
+        # print("Obstacles JSON:")
+        # print(json.dumps(obstacles_json, indent=2))
 
-        # 2. POST the JSON to the algorithm endpoint.
-        try:
-            response = requests.post(ALGO_POST_PATH, json=obstacles_json)
-            if response.status_code != 200:
-                print("Error from algorithm endpoint:", response.status_code)
-                return
+        # # 2. POST the JSON to the algorithm endpoint.
+        # try:
+        #     response = requests.post(ALGO_POST_PATH, json=obstacles_json)
+        #     if response.status_code != 200:
+        #         print("Error from algorithm endpoint:", response.status_code)
+        #         return
 
-            response_json = response.json()
-            commands = response_json.get("commands", [])
-            print("Received commands from algorithm:")
-            print(json.dumps(commands, indent=2))
+        #     response_json = response.json()
+        #     commands = response_json.get("commands", [])
+        #     print("Received commands from algorithm:")
+        #     print(json.dumps(commands, indent=2))
 
-            # 3. Group commands until a SNAP command.
-            command_groups = self.group_commands(commands)
-            print("Grouped commands:")
-            print(json.dumps(command_groups, indent=2))
+        #     # 3. Group commands until a SNAP command.
+        #     command_groups = self.group_commands(commands)
+        #     print("Grouped commands:")
+        #     print(json.dumps(command_groups, indent=2))
 
-            # 4. For each group, encode and send over STM serial.
-            for group in command_groups:
-                group_data = json.dumps(group)
-                self.stm_service.send_message(group_data)
-                print("Sent group to STM:", group_data)
+        #     # 4. For each group, encode and send over STM serial.
+        #     for group in command_groups:
+        #         group_data = json.dumps(group)
+        #         self.stm_service.send_message(group_data)
+        #         print("Sent group to STM:", group_data)
 
-        except Exception as e:
-            print("Error during POST to algorithm:", e)
+        # except Exception as e:
+        #     print("Error during POST to algorithm:", e)
 
     def group_commands(self, commands: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
         """
@@ -96,9 +97,19 @@ class CommunicationManager:
 
 # Example usage:
 if __name__ == "__main__":
+    # Assumption: STM connects before Android
+
     # Create and connect the services.
-    android_service = AndroidBluetoothService()
     stm_service = STMSerialService()
+
+    # Connect the STM serial service and start its receiver process.
+    stm_service.initialize_socket()
+    stm_proc = stm_service.start_receiver_process()
+
+    android_service = AndroidBluetoothService(stm_service)
+    # Assume the Android Bluetooth service has been initialized and a connection is active.
+    android_service.initialize_socket()
+    android_service_receiver = android_service.start_receiver_process()
 
     # Assume these services have been connected elsewhere.
     # For example, AndroidBluetoothService has already accepted a connection,
@@ -108,12 +119,6 @@ if __name__ == "__main__":
         android_service=android_service,
         stm_service=stm_service
     )
-
-    # Assume the Android Bluetooth service has been initialized and a connection is active.
-    android_service.initialize_socket()
-    # Connect the STM serial service and start its receiver process.
-    stm_service.initialize_socket()
-    stm_proc = stm_service.start_receiver_process()
 
     # When the Bluetooth service sends a "START" command, call start_process().
     # (In your actual application, you might call this from within the Bluetooth receiver.)
