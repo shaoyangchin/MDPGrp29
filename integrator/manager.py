@@ -9,6 +9,7 @@ from stm import STMSerialService
 from picamera2 import Picamera2
 from ultralytics import YOLO
 from constants import Direction
+from multiprocessing import Event
 
 
 @dataclass
@@ -36,6 +37,40 @@ class CommunicationManager:
         print(f"Updating robot location to: ({x}, {y}, {direction})")
         self.android_service.obstacle_grid.update_robot_position(x, y, direction)
 
+    def calibrate_stm(self) -> None:
+        self.stm_service.send_message("GCXXX")
+        time.sleep(3)
+
+    def stm_flower_once(self) -> None:
+        """
+        This will make the stm rotate 90 degrees
+        """
+        commands = [
+            "BR090",
+            "FC075",
+            "FR090",
+            "FC015",
+            "FR090"
+        ]
+
+        for command in commands:
+            self.stm_service.send_message(command)
+            time.sleep(0.1)
+        self.stm_service.send_message("#####")
+
+        time.sleep(20)
+
+        # # Wait for the "FIN" response from STM
+        # fin_received = False
+        # while not fin_received:
+        #     response = self.stm_service.receive_message()
+        #     if response and response.strip() == "FIN":
+        #         fin_received = True
+        #     else:
+        #         time.sleep(0.1)
+
+        return None
+
     def start_process(self) -> None:
         """
         Called when the START command is received from the Android Bluetooth service.
@@ -49,10 +84,18 @@ class CommunicationManager:
 
         payload = self.snap()
         closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
-        android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
+        android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+        # android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
         if self.verify_bullseye(payload):
             # TODO : emit the STM rotating command
             print("VERIFIED BULLSEYE")
+            self.calibrate_stm()
+
+            # full 360 rotation
+            self.stm_flower_once()
+            self.stm_flower_once()
+            self.stm_flower_once()
+            self.stm_flower_once()
 
         # self.stm_service.send_message("GCXXX")
         # time.sleep(3)

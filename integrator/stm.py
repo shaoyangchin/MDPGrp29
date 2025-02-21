@@ -66,25 +66,28 @@ class STMSerialService:
         while self.serial_link and self.serial_link.is_open:
             message = self.receive_message()
             if message:
-                parts = message.split(",")
-                if parts[0].upper() == "ROBOT" and len(parts) == 3:
-                    try:
-                        x = int(parts[1].strip())
-                        y = int(parts[2].strip())
-                        if self.robot_update_callback:
-                            self.robot_update_callback(x, y)
-                    except ValueError:
-                        print("Invalid robot coordinates received.")
-                elif len(parts) == 2:
-                    try:
-                        x = int(parts[0].strip())
-                        y = int(parts[1].strip())
-                        if self.robot_update_callback:
-                            self.robot_update_callback(x, y)
-                    except ValueError:
-                        print("Invalid robot coordinates received.")
+                if message.strip() == "FIN":
+                    print("Received FIN from STM @@@.")
                 else:
-                    print("Received non-coordinate message from STM:", message)
+                    parts = message.split(",")
+                    if parts[0].upper() == "ROBOT" and len(parts) == 3:
+                        try:
+                            x = int(parts[1].strip())
+                            y = int(parts[2].strip())
+                            if self.robot_update_callback:
+                                self.robot_update_callback(x, y)
+                        except ValueError:
+                            print("Invalid robot coordinates received.")
+                    elif len(parts) == 2:
+                        try:
+                            x = int(parts[0].strip())
+                            y = int(parts[1].strip())
+                            if self.robot_update_callback:
+                                self.robot_update_callback(x, y)
+                        except ValueError:
+                            print("Invalid robot coordinates received.")
+                    else:
+                        print("Received non-coordinate message from STM:", message)
             else:
                 time.sleep(0.1)
         print("Serial receiver stopped.")
