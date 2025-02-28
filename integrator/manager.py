@@ -1,11 +1,12 @@
 import os
 import time
 import requests
+import multiprocessing
 from enum import Enum, auto
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import List, Dict, Any, Tuple, Optional
-from constants import  MODEL_PATH, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
+from constants import  TASK1_MODEL, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
 from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
@@ -37,7 +38,7 @@ class CommunicationManager:
         os.makedirs(OUTPUT_DIR, exist_ok=True)
 
         self.picam2 = Picamera2()
-        self.model = YOLO(MODEL_PATH)
+        self.model = YOLO(TASK1_MODEL)
         self.picam2.configure(self.picam2.create_still_configuration())
         # Set the STM service's robot update callback to update the obstacle grid.
         self.stm_service.robot_update_callback = self.update_robot_location
@@ -52,6 +53,8 @@ class CommunicationManager:
 
     def calibrate_stm(self) -> None:
         self.stm_service.send_message("GCXXX")
+        time.sleep(0.5)
+        self.stm_service.send_message("#####")
         time.sleep(3)
 
     def stm_flower_once(self) -> None:
@@ -86,14 +89,18 @@ class CommunicationManager:
 
     def pop_algo_path_to_stm(self) -> None:
         if self.algo_path is None:
+            print("Algo_path is none")
             self.state = State.FINISH
             return None
         commands = self.algo_path.pop(0)
+        print(f"pop_algo_path_to_stm : {commands}")
         # Terminating case
-        if len(commands) == 1 and commands[0].value == "FIN":
+        if len(commands) == 1 and commands[0] == "FIN":
+            print("Algo_path sent FIN")
             self.state = State.FINISH
             return None
         for command in commands:
+            print(f"Sending {command}")
             self.stm_service.send_message(command)
             time.sleep(0.1)
         self.stm_service.send_message("#####")
@@ -104,16 +111,18 @@ class CommunicationManager:
         try:
             # Non-blocking check of queue
             while not self.android_message_queue.empty():
-                message = android_message_queue.get_nowait()
+                message = self.android_message_queue.get_nowait()
                 print(f"Processing from Android Queue: {message}")
                 json_data: Optional[dict] = parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
                 if message == "START":
                     self.state = State.WAITING_FOR_ALGO_RESPONSE
                     response = requests.post(ALGO_POST_PATH, json=json_data)
+                    from pprint import pprint
+                    pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
                     # Send over the initial batch of commands
                     self.pop_algo_path_to_stm()
-        except self.android_message_queue.Empty:
+        except Exception as e:
             # Queue is empty, nothing to do
             return None
         return None
@@ -123,7 +132,7 @@ class CommunicationManager:
         try:
             # Non-blocking check of queue
             while not self.stm_message_queue.empty():
-                message = stm_message_queue.get_nowait()
+                message = self.stm_message_queue.get_nowait()
                 print(f"Processing from STM Queue: {message}")
                 if message == "FIN":
                     # STM moved to the location to take a picture
@@ -137,7 +146,7 @@ class CommunicationManager:
                     # Finished taking picture, send the next batch of commands
                     self.pop_algo_path_to_stm()
                 parse_stm_message(message, self.stm_service)
-        except self.stm_message_queue.Empty:
+        except Exception as e:
             # Queue is empty, nothing to do
             return None
         return None
@@ -227,10 +236,11 @@ class CommunicationManager:
         then the resulting groups would be:
           [[cmd1, cmd2, cmd3], [cmd4, cmd5], [cmd6, ...]]
         """
+
         groups = []
         current_group = []
 
-        for cmd in commands:
+        for cmd in commands.get("commands", []):
             value = cmd.get("value", "")
             if value.startswith("SNAP"):
                 # End the current group and start a new one.
@@ -238,7 +248,8 @@ class CommunicationManager:
                     groups.append(current_group)
                     current_group = []
             else:
-                current_group.append(cmd)
+                # current_group.append(cmd)
+                current_group.append(value)
 
         if current_group:
             groups.append(current_group)
@@ -249,6 +260,7 @@ class CommunicationManager:
             return True
 
     def snap(self) -> Tuple[str, str]:
+        print("Snapping picture")
         for i in range(RETRY_LIMIT):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
@@ -256,7 +268,7 @@ class CommunicationManager:
             self.picam2.start()
             time.sleep(2)
             self.picam2.capture_file(image_path)
-            self.picam2.close()
+            # self.picam2.close()
 
             results = self.model(image_path)
             detections = []
@@ -266,6 +278,7 @@ class CommunicationManager:
                     if confidence > 0.7: 
                         label = result.names[int(box.cls)]
                         detections.append({"label": label, "confidence": confidence})
+                        print("Inference : ", label, confidence)
                         output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
                         result.save(output_image_path)
                         # print(f"🖼️ Detection completed! Output saved as {output_image_path}")

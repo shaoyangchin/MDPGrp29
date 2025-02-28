@@ -39,6 +39,7 @@ class ObstacleGrid:
 
     def update_face(self, x: int, y: int, face: int) -> None:
         """Update the facing direction of an obstacle at (x, y)."""
+        self.print_grid()
         if 0 <= x < self.width and 0 <= y < self.height:
             if self.grid[y][x] is None:
                 print(f"No obstacle found at ({x}, {y}) to update face.")
