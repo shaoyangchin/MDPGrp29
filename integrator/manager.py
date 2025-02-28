@@ -54,7 +54,7 @@ class CommunicationManager:
     def calibrate_stm(self) -> None:
         self.stm_service.send_message("GCXXX")
         time.sleep(0.5)
-        self.stm_service.send_message("#####")
+        # self.stm_service.send_message("#####")
         time.sleep(3)
 
     def stm_flower_once(self) -> None:
