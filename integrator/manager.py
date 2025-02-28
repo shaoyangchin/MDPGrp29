@@ -275,7 +275,7 @@ class CommunicationManager:
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
-                    if confidence > 0.7: 
+                    if confidence > 0.3: 
                         label = result.names[int(box.cls)]
                         detections.append({"label": label, "confidence": confidence})
                         print("Inference : ", label, confidence)
