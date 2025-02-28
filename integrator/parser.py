@@ -20,7 +20,7 @@ def convert_direction_to_stm(direction: int) -> str:
     elif direction == 6:
         return "BR090"
 
-def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
+def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
     """
     Parses incoming messages of the forms:
       - MSG, <anything>
@@ -74,9 +74,7 @@ def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSer
         json_data = grid.to_json()
         print("START command received. Generated JSON:")
         print(json_data)
-
-        response = requests.post(ALGO_POST_PATH, json=json_data)
-        print(response.status_code, response.text)
+        return json_data
 
     elif command == "MOVE":
         if len(tokens) < 2:
@@ -92,3 +90,28 @@ def parse_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSer
 
     else:
         print("Unknown command received.")
+
+def parse_stm_message(message: str, stm_service: STMSerialService):
+    if message.strip() == "FIN":
+        print("Received FIN from STM @@@.")
+    else:
+        parts = message.split(",")
+        if parts[0].upper() == "ROBOT" and len(parts) == 3:
+            try:
+                x = int(parts[1].strip())
+                y = int(parts[2].strip())
+                if stm_service.robot_update_callback:
+                     stm_service.robot_update_callback(x, y)
+            except ValueError:
+                print("Invalid robot coordinates received.")
+        elif len(parts) == 2:
+            try:
+                x = int(parts[0].strip())
+                y = int(parts[1].strip())
+                if stm_service.robot_update_callback:
+                     stm_service.robot_update_callback(x, y)
+            except ValueError:
+                print("Invalid robot coordinates received.")
+        else:
+            print("Received non-coordinate message from STM:", message)
+    return None

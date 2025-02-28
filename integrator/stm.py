@@ -1,7 +1,7 @@
 import serial
 import time
 from dataclasses import dataclass, field
-from multiprocessing import Process
+from multiprocessing import Process, Queue
 from typing import Optional, Callable
 
 from constants import BAUD_RATE, SERIAL_PORT
@@ -12,6 +12,7 @@ class STMSerialService:
     baud_rate: int = BAUD_RATE
     serial_link: Optional[serial.Serial] = field(default=None, init=False)
     robot_update_callback: Optional[Callable[[int, int], None]] = field(default=None, init=False)
+    message_queue: Queue = field(default=None)
 
     def initialize_socket(self) -> None:
         """
@@ -66,28 +67,8 @@ class STMSerialService:
         while self.serial_link and self.serial_link.is_open:
             message = self.receive_message()
             if message:
-                if message.strip() == "FIN":
-                    print("Received FIN from STM @@@.")
-                else:
-                    parts = message.split(",")
-                    if parts[0].upper() == "ROBOT" and len(parts) == 3:
-                        try:
-                            x = int(parts[1].strip())
-                            y = int(parts[2].strip())
-                            if self.robot_update_callback:
-                                self.robot_update_callback(x, y)
-                        except ValueError:
-                            print("Invalid robot coordinates received.")
-                    elif len(parts) == 2:
-                        try:
-                            x = int(parts[0].strip())
-                            y = int(parts[1].strip())
-                            if self.robot_update_callback:
-                                self.robot_update_callback(x, y)
-                        except ValueError:
-                            print("Invalid robot coordinates received.")
-                    else:
-                        print("Received non-coordinate message from STM:", message)
+                print("Received from STM32:", message)
+                self.message_queue.put(message)
             else:
                 time.sleep(0.1)
         print("Serial receiver stopped.")

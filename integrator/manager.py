@@ -1,16 +1,25 @@
 import os
 import time
+import requests
+from enum import Enum, auto
 from datetime import datetime
 from dataclasses import dataclass, field
-from typing import List, Dict, Any, Tuple
-from constants import  MODEL_PATH, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP
+from typing import List, Dict, Any, Tuple, Optional
+from constants import  MODEL_PATH, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
 from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
 from ultralytics import YOLO
 from constants import Direction
-from multiprocessing import Event
+from multiprocessing import Queue
+from parser import parse_android_message, parse_stm_message
 
+class State(Enum):
+    IDLE = auto()
+    WAITING_FOR_ALGO_RESPONSE = auto()
+    WAITING_FOR_STM_TO_MOVE = auto()
+    WAITING_FOR_IMAGE_RECOGNITION = auto()
+    FINISH = auto()
 
 @dataclass
 class CommunicationManager:
@@ -18,6 +27,10 @@ class CommunicationManager:
     stm_service: STMSerialService = field(default_factory=STMSerialService)
     picam2: Picamera2 = field(init=False)
     model: YOLO = field(init=False)
+    android_message_queue: Queue = field(default=None)
+    stm_message_queue: Queue = field(default=None)
+    state: State = State.IDLE
+    algo_path: List[List[Dict[str, Any]]] = field(default=None)
 
     def __post_init__(self):
         os.makedirs(SAVE_DIR, exist_ok=True)
@@ -71,6 +84,64 @@ class CommunicationManager:
 
         return None
 
+    def pop_algo_path_to_stm(self) -> None:
+        if self.algo_path is None:
+            self.state = State.FINISH
+            return None
+        commands = self.algo_path.pop(0)
+        # Terminating case
+        if len(commands) == 1 and commands[0].value == "FIN":
+            self.state = State.FINISH
+            return None
+        for command in commands:
+            self.stm_service.send_message(command)
+            time.sleep(0.1)
+        self.stm_service.send_message("#####")
+        self.state = State.WAITING_FOR_STM_TO_MOVE
+
+    def process_android_queue(self) -> None:
+        """Process messages from the android queue."""
+        try:
+            # Non-blocking check of queue
+            while not self.android_message_queue.empty():
+                message = android_message_queue.get_nowait()
+                print(f"Processing from Android Queue: {message}")
+                json_data: Optional[dict] = parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
+                if message == "START":
+                    self.state = State.WAITING_FOR_ALGO_RESPONSE
+                    response = requests.post(ALGO_POST_PATH, json=json_data)
+                    self.algo_path = self.group_commands(response.json())
+                    # Send over the initial batch of commands
+                    self.pop_algo_path_to_stm()
+        except self.android_message_queue.Empty:
+            # Queue is empty, nothing to do
+            return None
+        return None
+
+    def process_stm_queue(self) -> None:
+        """Process messages from the stm queue."""
+        try:
+            # Non-blocking check of queue
+            while not self.stm_message_queue.empty():
+                message = stm_message_queue.get_nowait()
+                print(f"Processing from STM Queue: {message}")
+                if message == "FIN":
+                    # STM moved to the location to take a picture
+                    self.state = State.WAITING_FOR_IMAGE_RECOGNITION
+                    # snap a picture, and send the BT message out 
+                    payload = self.snap()
+                    # TODO : Fix this closest_obstacle issue
+                    # TODO : Fix the obstacle_id issue
+                    # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+                    android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    # Finished taking picture, send the next batch of commands
+                    self.pop_algo_path_to_stm()
+                parse_stm_message(message, self.stm_service)
+        except self.stm_message_queue.Empty:
+            # Queue is empty, nothing to do
+            return None
+        return None
+
     def start_process(self) -> None:
         """
         Called when the START command is received from the Android Bluetooth service.
@@ -81,6 +152,19 @@ class CommunicationManager:
           4. Groups the commands into batches (each batch contains commands until a SNAP command is encountered).
           5. Sends each group over the STM serial connection.
         """
+
+        # Calibrate the STM by default:w
+        self.calibrate_stm()
+
+        while True:
+            # Process the message queues.
+            self.process_android_queue()
+            self.process_stm_queue()
+
+            # Dont hog the CPU
+            time.sleep(0.01)
+
+        return
 
         payload = self.snap()
         closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
@@ -153,12 +237,6 @@ class CommunicationManager:
                 if current_group:
                     groups.append(current_group)
                     current_group = []
-                # Optionally, process the SNAP command separately if needed.
-                payload = self.snap()
-                android_service.send_message(f"TARGET, {android_service.obstacle_grid.robot_position[0]}, {android_service.obstacle_grid.robot_position[1]}, {payload[0]}")
-                if self.verify_bullseye(payload):
-                    # TODO : emit the STM rotating command
-                    continue
             else:
                 current_group.append(cmd)
 
@@ -197,15 +275,17 @@ class CommunicationManager:
 # Example usage:
 if __name__ == "__main__":
     # Assumption: STM connects before Android
+    android_message_queue = Queue()
+    stm_message_queue = Queue()
 
     # Create and connect the services.
-    stm_service = STMSerialService()
+    stm_service = STMSerialService(message_queue=stm_message_queue)
 
     # Connect the STM serial service and start its receiver process.
     stm_service.initialize_socket()
     stm_proc = stm_service.start_receiver_process()
 
-    android_service = AndroidBluetoothService(stm_service)
+    android_service = AndroidBluetoothService(stm_service=stm_service, message_queue=android_message_queue)
     # Assume the Android Bluetooth service has been initialized and a connection is active.
     android_service.initialize_socket()
     android_service_receiver = android_service.start_receiver_process()
@@ -216,7 +296,9 @@ if __name__ == "__main__":
     # Here, we instantiate the manager with the services.
     manager = CommunicationManager(
         android_service=android_service,
-        stm_service=stm_service
+        stm_service=stm_service,
+        android_message_queue=android_message_queue,
+        stm_message_queue=stm_message_queue
     )
 
     # When the Bluetooth service sends a "START" command, call start_process().
