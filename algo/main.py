@@ -95,14 +95,21 @@ def main(algo_input: AlgoInput):
           value=command[0],
           end_position=command[1]
         ))
-    
-      # Add FIN as the last command (For Raspberry Pi Team to know that the algorithm has ended)
-      algoOutputLiveCommands.append(AlgoOutputLiveCommand(
-        cat="control",
-        value="FIN",
-        end_position=algoOutputLiveCommands[-1].end_position
-      ))
-
+      if algoOutputLiveCommands:
+        # Add FIN as the last command (For Raspberry Pi Team to know that the algorithm has ended)
+        algoOutputLiveCommands.append(AlgoOutputLiveCommand(
+          cat="control",
+          value="FIN",
+          end_position=algoOutputLiveCommands[-1].end_position
+        ))
+      else:
+        # Add FIN as the last command (For Raspberry Pi Team to know that the algorithm has ended)
+        # this section happens only when there is 1 obstacle and the obstacle is unreachable
+        algoOutputLiveCommands.append(AlgoOutputLiveCommand(
+          cat="control",
+          value="FIN",
+          end_position=AlgoOutputLivePosition(x=0, y=0, d = 0)
+        ))
       return algoOutputLiveCommands
 
 
