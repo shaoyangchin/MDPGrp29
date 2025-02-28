@@ -2,11 +2,11 @@ import os
 import json
 import requests
 import bluetooth
-from multiprocessing import Process
+from multiprocessing import Process, Queue
 from typing import Optional, Any
 from dataclasses import dataclass, field
 from grid import ObstacleGrid
-from parser import parse_message
+from parser import parse_android_message
 from stm import STMSerialService
 
 @dataclass
@@ -18,6 +18,7 @@ class AndroidBluetoothService:
     client_socket: Optional[bluetooth.BluetoothSocket] = field(default=None, init=False)
     client_info: Optional[Any] = field(default=None, init=False)
     obstacle_grid: ObstacleGrid = field(default_factory=ObstacleGrid, init=False)
+    message_queue: Queue = field(default=None)
     
     def initialize_socket(self) -> None:
         """
@@ -52,12 +53,13 @@ class AndroidBluetoothService:
     def receive_message(self) -> str:
         """
         Returns the decoded message as a string.
+        Generally used as a helper method to receive messages
         """
         try:
             data = self.client_socket.recv(1024)
             message = data.strip().decode("utf-8")
             print(f"Received from Android: {message}")
-            parse_message(message, self.obstacle_grid, self.stm_service)
+            # parse_message(message, self.obstacle_grid, self.stm_service)
             return message
         except OSError as e:
             print(f"Error receiving message from Android: {e}")
@@ -67,11 +69,13 @@ class AndroidBluetoothService:
 
     def android_receiver(self) -> str:
         """
-        Continuously receives messages from the connected Android device.
+        Continuously receives messages from the connected Android device 
+        and puts it into the message queue.
         """
         while True:
             try:
                 msg_str = self.receive_message()
+                self.message_queue.put(msg_str)
             except OSError:
                 # Exit the loop if the connection is lost.
                 print("Android connection dropped")
@@ -89,7 +93,7 @@ class AndroidBluetoothService:
         
     def send_message(self, message: str) -> None:
         """
-        Sends a message to the connected Bluetooth client.
+        (Helper method) Sends a message to the connected Bluetooth client.
         """
         print(f"android.py : send_message {message}")
         try:
