@@ -214,8 +214,7 @@ def convert_segments_to_commands(
         if result[1] != "C":
             continue
         direction, distance = result[0], int(result[2:5])
-        print(f"this is direction:{direction}")
-        print(f"this is distance:{distance}")
+
         dist_str = str(_get_translated_straight_distance(direction, distance))
         if len(dist_str) == 1:
             dist_str = "00" + dist_str
@@ -224,7 +223,7 @@ def convert_segments_to_commands(
         else:
             dist_str = dist_str
         resultCombined[i][0] = result[0:2] + dist_str
-        print(f"this is result after:{resultCombined[i][0]}")
+
     return resultCombined
 
 def merge_cmds(cmds: List[List[str]]) -> str:
