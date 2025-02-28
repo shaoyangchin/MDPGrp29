@@ -185,7 +185,7 @@ def convert_segments_to_commands(
             else:
                 resultCombined.append(result[i])
                 n += 1
-    
+
     def _get_translated_straight_distance(direction: str, distance: int) -> int:
         """
             To stop the robot's straight movement slightly later to get the actual desired distance to be travelled by the robot.
@@ -201,7 +201,7 @@ def convert_segments_to_commands(
         
         if direction == "F":
             return distance-1
-        elif direction == "R":
+        elif direction == "B":
             if distance < 50:
                 return distance
             else:
@@ -210,12 +210,12 @@ def convert_segments_to_commands(
     # Get translated straight distance to early/late stop the robot to get desired distance travelled
     for i in range(len(resultCombined)):
         result = resultCombined[i][0]
-
         # Skip if command is a turn command
         if result[1] != "C":
             continue
-
         direction, distance = result[0], int(result[2:5])
+        print(f"this is direction:{direction}")
+        print(f"this is distance:{distance}")
         dist_str = str(_get_translated_straight_distance(direction, distance))
         if len(dist_str) == 1:
             dist_str = "00" + dist_str
@@ -224,7 +224,7 @@ def convert_segments_to_commands(
         else:
             dist_str = dist_str
         resultCombined[i][0] = result[0:2] + dist_str
-    
+        print(f"this is result after:{resultCombined[i][0]}")
     return resultCombined
 
 def merge_cmds(cmds: List[List[str]]) -> str:
