@@ -14,6 +14,12 @@ class ObstacleGrid:
         self.robot_position: Optional[tuple] = (0, 0)
         self.robot_direction: Direction = Direction.NORTH
 
+    def clear(self) -> None:
+        self.grid: List[List[Optional[dict]]] = [
+            [None for _ in range(self.width)] for _ in range(self.height)
+        ]
+        return None
+
     def add_obstacle(self, obs_id: str, x: int, y: int) -> None:
         """Add an obstacle with the given ID at coordinate (x, y)."""
         if 0 <= x < self.width and 0 <= y < self.height:
@@ -120,7 +126,6 @@ class ObstacleGrid:
         
         # No obstacle found in the direction the robot is facing.
         return "ASLKDJ"
-
 
     # NOTE: JING RONG SAYS TO USE "Live" not "live"
     def to_json(self, mode: int = 0, server_mode: str = "Live", algo_type: str = "Exhaustive Astar") -> dict:

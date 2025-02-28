@@ -88,6 +88,10 @@ def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optiona
             time.sleep(1)
             stm_service.send_message("#####")
 
+    elif command == "CLEAR":
+        grid.clear()
+        pass
+
     else:
         print("Unknown command received.")
 
