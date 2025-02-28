@@ -114,7 +114,7 @@ class CommunicationManager:
                 message = self.android_message_queue.get_nowait()
                 print(f"Processing from Android Queue: {message}")
                 json_data: Optional[dict] = parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
-                if message == "START":
+                if message == "START1":
                     self.state = State.WAITING_FOR_ALGO_RESPONSE
                     response = requests.post(ALGO_POST_PATH, json=json_data)
                     from pprint import pprint
@@ -122,6 +122,9 @@ class CommunicationManager:
                     self.algo_path = self.group_commands(response.json())
                     # Send over the initial batch of commands
                     self.pop_algo_path_to_stm()
+                elif message == "START2":
+                    # TODO : Tell STM to do something
+                    return None
         except Exception as e:
             # Queue is empty, nothing to do
             return None
