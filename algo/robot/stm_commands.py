@@ -174,9 +174,6 @@ def convert_segments_to_commands(
         if i == 0:
             resultCombined.append(result[i])
             n = 0
-        elif string[1] != "C":
-            resultCombined.append(result[i])
-            n += 1
         else:
             prevstr = resultCombined[n][0]
             if string[0] == prevstr[0] and string[1] == prevstr[1]:
@@ -206,7 +203,7 @@ def convert_segments_to_commands(
                 return distance
             else:
                 return distance+2
-    
+
     # Get translated straight distance to early/late stop the robot to get desired distance travelled
     for i in range(len(resultCombined)):
         result = resultCombined[i][0]
