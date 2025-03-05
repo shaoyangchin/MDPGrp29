@@ -48,7 +48,7 @@ SYMBOL_MAP = {
 }
 
 INVERTED_SYMBOL_MAP = {value: key for key, value in SYMBOL_MAP.items()}
-RETRY_LIMIT = 3
+RETRY_LIMIT = 1
 
 class Direction(Enum):
     NORTH = 0

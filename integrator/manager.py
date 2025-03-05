@@ -53,7 +53,7 @@ class CommunicationManager:
 
     def calibrate_stm(self) -> None:
         self.stm_service.send_message("GCXXX")
-        time.sleep(0.5)
+        # time.sleep(3)
         # self.stm_service.send_message("#####")
         time.sleep(3)
 
@@ -120,6 +120,7 @@ class CommunicationManager:
                     from pprint import pprint
                     pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
+                    print("Grouped commands : ", self.algo_path)
                     # Send over the initial batch of commands
                     self.pop_algo_path_to_stm()
                 elif message == "START2":
@@ -142,17 +143,68 @@ class CommunicationManager:
                     self.state = State.WAITING_FOR_IMAGE_RECOGNITION
                     # snap a picture, and send the BT message out 
                     payload = self.snap()
+                    print(f"payload : {payload}")
                     # TODO : Fix this closest_obstacle issue
                     # TODO : Fix the obstacle_id issue
                     # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
-                    android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    android_service.send_message("TARGET, 0, 0")
+                    # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
                     # Finished taking picture, send the next batch of commands
+                    print("Popping from STM queue")
                     self.pop_algo_path_to_stm()
+                    print("Popped from STM queue")
                 parse_stm_message(message, self.stm_service)
         except Exception as e:
             # Queue is empty, nothing to do
             return None
         return None
+
+    def test_grid_1(self) -> None:
+        self.android_service.obstacle_grid.add_obstacle("1", 1, 16)
+        self.android_service.obstacle_grid.add_obstacle("2", 5, 12)
+        self.android_service.obstacle_grid.add_obstacle("3", 8, 5)
+        self.android_service.obstacle_grid.add_obstacle("4", 11, 14)
+        self.android_service.obstacle_grid.add_obstacle("5", 15, 2)
+        self.android_service.obstacle_grid.add_obstacle("6", 16, 19)
+        self.android_service.obstacle_grid.add_obstacle("7", 19, 9)
+
+        self.android_service.obstacle_grid.update_face(1, 16, 1)
+        self.android_service.obstacle_grid.update_face(5, 12, 2)
+        self.android_service.obstacle_grid.update_face(8, 5, 0)
+        self.android_service.obstacle_grid.update_face(11, 14, 1)
+        self.android_service.obstacle_grid.update_face(15, 2, 3)
+        self.android_service.obstacle_grid.update_face(16, 19, 2)
+        self.android_service.obstacle_grid.update_face(19, 9, 3)
+        return self.android_service.obstacle_grid.to_json()
+
+    def test_grid_2(self) -> None:
+        self.android_service.obstacle_grid.add_obstacle("1", 2, 18)
+        self.android_service.obstacle_grid.update_face(2, 18, 2)
+        self.android_service.obstacle_grid.add_obstacle("2", 6, 12)
+        self.android_service.obstacle_grid.update_face(6, 12, 0)
+        self.android_service.obstacle_grid.add_obstacle("3", 8, 5)
+        self.android_service.obstacle_grid.update_face(8, 5, 1)
+        self.android_service.obstacle_grid.add_obstacle("4", 16, 1)
+        self.android_service.obstacle_grid.update_face(16, 1, 3)
+        self.android_service.obstacle_grid.add_obstacle("5", 15, 16)
+        self.android_service.obstacle_grid.update_face(15, 16, 2)
+        return self.android_service.obstacle_grid.to_json()
+        
+    def test_grid_3(self) -> None:
+        self.android_service.obstacle_grid.add_obstacle("1", 1, 18)
+        self.android_service.obstacle_grid.update_face(1, 18, 2)
+        self.android_service.obstacle_grid.add_obstacle("2", 16, 15)
+        self.android_service.obstacle_grid.update_face(16, 15, 2)
+        self.android_service.obstacle_grid.add_obstacle("3", 19, 9)
+        self.android_service.obstacle_grid.update_face(19, 9, 3)
+        self.android_service.obstacle_grid.add_obstacle("4", 2, 13)
+        self.android_service.obstacle_grid.update_face(2, 13, 3)
+        self.android_service.obstacle_grid.add_obstacle("5", 10, 7)
+        self.android_service.obstacle_grid.update_face(10, 7, 1)
+        self.android_service.obstacle_grid.add_obstacle("6", 6, 12)
+        self.android_service.obstacle_grid.update_face(6, 12, 0)
+        return self.android_service.obstacle_grid.to_json()
+
 
     def start_process(self) -> None:
         """
@@ -165,8 +217,27 @@ class CommunicationManager:
           5. Sends each group over the STM serial connection.
         """
 
-        # Calibrate the STM by default:w
+        # Calibrate the STM by default
         self.calibrate_stm()
+        json_data = self.test_grid_3()
+
+        response = requests.post(ALGO_POST_PATH, json=json_data)
+        from pprint import pprint
+        pprint(response.json())
+        self.algo_path = self.group_commands(response.json())
+        print("Grouped commands : ", self.algo_path)
+        # Send over the initial batch of commands
+        self.pop_algo_path_to_stm()
+
+        # commands = [
+        #     "FC090",
+        #     "FL090",
+        # ]
+
+        # for command in commands:
+        #     self.stm_service.send_message(command)
+        #     time.sleep(0.1)
+        # self.stm_service.send_message("#####")
 
         while True:
             # Process the message queues.
@@ -287,6 +358,9 @@ class CommunicationManager:
                         # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
                         print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
                         return (label, confidence)
+        # Continue, to just go next
+        print("Returning the default value (0, 0) to continue")
+        return (0, 0)
 
 # Example usage:
 if __name__ == "__main__":
