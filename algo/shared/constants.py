@@ -50,14 +50,15 @@ _circum = lambda a, b: math.pi * ( 3*(a+b) - math.sqrt( (3*a + b) * (a + 3*b) ) 
 # DIST_BL = BL_LEFT, BL_BWD, _circum(BL_LEFT, BL_BWD)/4
 # DIST_BR = BR_RIGHT, BR_BWD, _circum(BR_RIGHT, BR_BWD)/4
 
-FL_LEFT = 19.8
-FL_FWD = 25.3
-FR_RIGHT = 44.6
-FR_FWD = 51.3
-BL_LEFT = 48.9
-BL_BWD = 43.1
-BR_RIGHT = 29
-BR_BWD = 22.5
+# TODO: Measure bottom left of coordinates of Robot when it turns forward-left, forward-right, backward-left, backward-right
+FL_LEFT = 18.1
+FL_FWD = 23.0
+FR_RIGHT = 38.1
+FR_FWD = 42.5
+BL_LEFT = 24.0
+BL_BWD = 19.1
+BR_RIGHT = 40.5
+BR_BWD = 43.5
 
 DIST_FL = FL_LEFT, FL_FWD, _circum(FL_LEFT, FL_FWD)/4
 DIST_FR = FR_RIGHT, FR_FWD, _circum(FR_RIGHT, FR_FWD)/4

@@ -58,100 +58,85 @@ class Map:
         )
     
     def is_valid_robot_positions(self, vector: Coordinate_Vector, obstacles: List[Obstacle]):
-        """In this function we are checking 2 things
-        1. whether the robot's coordinates are within the map
-        2. whether the robot's coordinates do not intersect with the potentially blocking obstacles"""
+        """Check if robot position is valid:
+        1. Robot is within map boundaries
+        2. Robot doesn't intersect with any obstacle"""
         
+        # Calculate robot corners
         right_vector = calc_vector(vector.theta - pi/2, ROBOT_WIDTH)
-        up_vector = calc_vector(vector.theta , ROBOT_HEIGHT)
+        up_vector = calc_vector(vector.theta, ROBOT_HEIGHT)
 
         robot_bl_coord = np.array([vector.x, vector.y])
         robot_tl_coord = robot_bl_coord + up_vector
         robot_tr_coord = robot_tl_coord + right_vector
         robot_br_coord = robot_bl_coord + right_vector
 
-        robot_edges = [
-            (robot_bl_coord, robot_tl_coord), # left edge
-            (robot_tl_coord, robot_tr_coord), # top edge
-            (robot_br_coord, robot_tr_coord), # right edge
-            (robot_bl_coord, robot_br_coord) # bottom edge
-        ]
-
         robot_corners = [
-            robot_bl_coord, # bottom left coord
-            robot_tl_coord, # top left coord
-            robot_tr_coord, # top right coord
-            robot_br_coord # bottom right coord
+            robot_bl_coord,  # bottom left
+            robot_tl_coord,  # top left
+            robot_tr_coord,  # top right
+            robot_br_coord   # bottom right
         ]
 
-        ### 1. whether the robot's coordinates are within the map
+        # Check if robot is within map boundaries
+        for corner in robot_corners:
+            if not self._valid_map_coordinates(*corner + _EPS):
+                return False
 
-        if not (
-            self._valid_map_coordinates(*robot_bl_coord + _EPS)
-            and self._valid_map_coordinates(*robot_tl_coord + _EPS)
-            and self._valid_map_coordinates(*robot_tr_coord + _EPS)
-            and self._valid_map_coordinates(*robot_br_coord + _EPS)
-        ):
-            # print(f"this is the position of the robot when it goes out of the map {robot_corners}")
-            return False
-    
-
-        ### 2. whether the robot's coordinates do not intersect with the obstacles
-
+        # Check for obstacle collisions using SAT
         for obs in obstacles:
-            o_b_y_coord = obs.y # Bottom y coordinate
-            o_t_y_coord = obs.y + OBSTACLE_WIDTH # Top y coordinate
-            o_l_x_coord = obs.x # Left x coordinate
-            o_r_x_coord = obs.x + OBSTACLE_WIDTH # Right x coordinate
-
-            for robot_corner_x, robot_corner_y in robot_corners:
-                if o_l_x_coord <= robot_corner_x <= o_r_x_coord and o_b_y_coord <= robot_corner_y <= o_t_y_coord:
-                    return False
+            # Get obstacle corners
+            o_bl = np.array([obs.x, obs.y])
+            o_tl = np.array([obs.x, obs.y + OBSTACLE_WIDTH])
+            o_tr = np.array([obs.x + OBSTACLE_WIDTH, obs.y + OBSTACLE_WIDTH])
+            o_br = np.array([obs.x + OBSTACLE_WIDTH, obs.y])
             
-            i = 0
+            obstacle_corners = [o_bl, o_tl, o_tr, o_br]
+            
+            # Check for collision using SAT
+            if self._check_collision_sat(robot_corners, obstacle_corners):
+                return False
+                
+        return True
 
-            for obstacle_corner_x, obstacle_corner_y in (
-                (o_l_x_coord, o_b_y_coord), # obstacle's bottom left coord
-                (o_l_x_coord, o_t_y_coord), # obstacle's top left coord
-                (o_r_x_coord, o_t_y_coord), # obstacle's top right coord
-                (o_r_x_coord, o_b_y_coord) # obstacle's bottom right coord
-            ):
-                i += 1
-                inside = False
-                for robot_edge in robot_edges:
-                    A, B = robot_edge[0], robot_edge[1]
-                    # print(f"this is A:{A} and this is B:{B}")
-                    if A[1] > B[1]:
-                        A, B = B, A
-                    
-                    if (obstacle_corner_y == A[1] or obstacle_corner_y == B[1]):
-                        obstacle_corner_y += _EPS
-
-                    if (obstacle_corner_y > B[1] or obstacle_corner_y < A[1] or obstacle_corner_x > max(A[0], B[0])):
-                        # The horizontal ray does not intersect with the edge
-                        continue
-
-                    if obstacle_corner_x < min(A[0], B[0]): # The ray intersects with the edge
-                        inside = not inside
-                        continue
-
-                    try:
-                        robot_edge_gradient = (B[1] - A[1]) / (B[0] - A[0])
-                    except ZeroDivisionError:
-                        robot_edge_gradient = float('inf')
-                    
-                    try:
-                        obstacle_corner_to_robot_bottom_gradient = (obstacle_corner_y - A[1]) / (obstacle_corner_x - A[0])
-                    except ZeroDivisionError:
-                        obstacle_corner_to_robot_bottom_gradient = float('inf')
-                    
-                    if obstacle_corner_to_robot_bottom_gradient >= robot_edge_gradient:
-                        # The ray intersects with the edge
-                        inside = not inside
-                        continue
-                if inside:
-                    return False
-            # return not inside
+    def _check_collision_sat(self, corners1, corners2):
+        """Highly optimized SAT collision detection for rectangles"""
+        # Since we're working with axis-aligned/oriented rectangles, we can optimize further
+        
+        # For axis-aligned rectangles (obstacles), we can use simpler and faster checks
+        # Only need to generate perpendicular axes for the rotated rectangle (robot)
+        axes = []
+        
+        # Standard axes for axis-aligned rectangle
+        axes.append(np.array([1, 0]))  # X-axis
+        axes.append(np.array([0, 1]))  # Y-axis
+        
+        # Only need unique axes from the rotated rectangle (usually robot)
+        for i in range(2):
+            edge = corners1[(i+1) % len(corners1)] - corners1[i]
+            edge_length_squared = edge.dot(edge)
+            if edge_length_squared < 1e-8:  # Avoid tiny edges
+                continue
+                
+            # Only add if not parallel to standard axes
+            if abs(abs(edge[0]) - np.sqrt(edge_length_squared)) > 1e-8 and abs(abs(edge[1]) - np.sqrt(edge_length_squared)) > 1e-8:
+                perp_axis = np.array([-edge[1], edge[0]])
+                axes.append(perp_axis / np.sqrt(perp_axis.dot(perp_axis)))
+        
+        # Fast axis test - uses vectorized operations when possible
+        for axis in axes:
+            # Find projections using vectorized operations
+            projections1 = np.array([corner.dot(axis) for corner in corners1])
+            projections2 = np.array([corner.dot(axis) for corner in corners2])
+            
+            min1, max1 = np.min(projections1), np.max(projections1)
+            min2, max2 = np.min(projections2), np.max(projections2)
+            
+            # If projections don't overlap, we found a separating axis
+            if max1 < min2 or max2 < min1:
+                return False
+        
+        # No separating axis found, collision exists
         return True
     
     def blocking_obstacles(
