@@ -163,7 +163,6 @@ class CommunicationManager:
                     if len(self.algo_path) == 0:
                         self.stitch_pictures()
                         android_service.send_message("FINISH TASK 1")
-
                     if not self.has_calibrated:
                         continue
                     # STM moved to the location to take a picture
