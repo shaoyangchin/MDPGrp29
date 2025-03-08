@@ -3,10 +3,11 @@ import time
 import requests
 import multiprocessing
 from enum import Enum, auto
+from PIL import Image
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import List, Dict, Any, Tuple, Optional
-from constants import  TASK1_MODEL, TASK2_MODEL, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
+from constants import  TASK1_MODEL, TASK2_MODEL, SAVE_DIR, OUTPUT_DIR, TASK1_STITCHED_PATH, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
 from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
@@ -33,12 +34,16 @@ class CommunicationManager:
     algo_path: List[List[Dict[str, Any]]] = field(default=None)
     has_calibrated: bool = False
 
+    # list of paths to the pictures
+    pictures: List[str] = field(default_factory=list)
+
     model1: YOLO = field(init=False)
     model2: YOLO = field(init=False)
 
     def __post_init__(self):
         os.makedirs(SAVE_DIR, exist_ok=True)
         os.makedirs(OUTPUT_DIR, exist_ok=True)
+        os.makedirs(TASK1_STITCHED_PATH, exist_ok=True)
 
         self.picam2 = Picamera2()
         self.model1 = YOLO(TASK1_MODEL)
@@ -96,7 +101,7 @@ class CommunicationManager:
         return None
 
     def pop_algo_path_to_stm(self) -> None:
-        if self.algo_path is None:
+        if len(self.algo_path) == 0:
             print("Algo_path is none")
             self.state = State.FINISH
             return None
@@ -153,6 +158,11 @@ class CommunicationManager:
                 message = self.stm_message_queue.get_nowait()
                 print(f"Processing from STM Queue: {message}")
                 if message == "FIN":
+                    # We sent over all the algo paths, and we received the FIN from STM
+                    # This means that the program has ended
+                    if len(self.algo_path) == 0:
+                        android_service.send_message("FINISH TASK 1")
+
                     if not self.has_calibrated:
                         continue
                     # STM moved to the location to take a picture
@@ -176,6 +186,40 @@ class CommunicationManager:
             # Queue is empty, nothing to do
             return None
         return None
+
+    def stitch_pictures(self) -> None:
+        """
+        Stitch the pictures together from the list of pictures taken in task 1
+        """
+        padding = 0
+
+        if len(self.pictures) == 0:
+            print("No pictures to stitch")
+            return None
+
+        images = [Image.open(path) for path in self.pictures]
+        max_width = max(img.width for img in images)
+        total_height = sum(img.height for img in images) + padding * (len(images) - 1)
+
+        stitched_image = Image.new('RGB', (max_width, total_height), color=(255, 255, 255))
+        # Paste each image into the new image
+        y_offset = 0
+        for img in images:
+            # Center the image horizontally if it's narrower than max_width
+            x_offset = (max_width - img.width) // 2
+            stitched_image.paste(img, (x_offset, y_offset))
+            y_offset += img.height + padding
+
+        # Save the final image
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        image_path = f"{TASK1_STITCHED_PATH}/task1_{timestamp}.jpg"
+        stitched_image.save(image_path)
+        print(f"Stitched image saved to {image_path}")
+
+        # No one needs this
+        return None
+        
+
 
     def test_grid_1(self) -> None:
         self.android_service.obstacle_grid.add_obstacle("1", 1, 16)
@@ -222,7 +266,6 @@ class CommunicationManager:
         self.android_service.obstacle_grid.add_obstacle("6", 6, 12)
         self.android_service.obstacle_grid.update_face(6, 12, 0)
         return self.android_service.obstacle_grid.to_json()
-
 
     def start_process(self) -> None:
         """

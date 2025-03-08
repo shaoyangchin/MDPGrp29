@@ -12,6 +12,8 @@ OUTPUT_DIR = "./savedyoloimages"  # Directory to save YOLO output images
 TASK1_MODEL = "bestv5.pt"
 TASK2_MODEL = "bestVBEST.pt"
 
+TASK1_STITCHED_PATH = "./stitched_images"
+
 SYMBOL_MAP = {
     "NA": "NA",
     "10": "Bullseye",
