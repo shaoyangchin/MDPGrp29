@@ -6,7 +6,7 @@ from enum import Enum, auto
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import List, Dict, Any, Tuple, Optional
-from constants import  TASK1_MODEL, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
+from constants import  TASK1_MODEL, TASK2_MODEL, SAVE_DIR, OUTPUT_DIR, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
 from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
@@ -27,18 +27,23 @@ class CommunicationManager:
     android_service: AndroidBluetoothService = field(default_factory=AndroidBluetoothService)
     stm_service: STMSerialService = field(default_factory=STMSerialService)
     picam2: Picamera2 = field(init=False)
-    model: YOLO = field(init=False)
     android_message_queue: Queue = field(default=None)
     stm_message_queue: Queue = field(default=None)
     state: State = State.IDLE
     algo_path: List[List[Dict[str, Any]]] = field(default=None)
+    has_calibrated: bool = False
+
+    model1: YOLO = field(init=False)
+    model2: YOLO = field(init=False)
 
     def __post_init__(self):
         os.makedirs(SAVE_DIR, exist_ok=True)
         os.makedirs(OUTPUT_DIR, exist_ok=True)
 
         self.picam2 = Picamera2()
-        self.model = YOLO(TASK1_MODEL)
+        self.model1 = YOLO(TASK1_MODEL)
+        self.model2 = YOLO(TASK2_MODEL)
+
         self.picam2.configure(self.picam2.create_still_configuration())
         # Set the STM service's robot update callback to update the obstacle grid.
         self.stm_service.robot_update_callback = self.update_robot_location
@@ -51,11 +56,14 @@ class CommunicationManager:
         print(f"Updating robot location to: ({x}, {y}, {direction})")
         self.android_service.obstacle_grid.update_robot_position(x, y, direction)
 
+    # Calibrate on startup and store calibration state so that we can 
+    # handle FIN if calibrated
     def calibrate_stm(self) -> None:
         self.stm_service.send_message("GCXXX")
         time.sleep(0.5)
-        # self.stm_service.send_message("#####")
+        self.stm_service.send_message("#####")
         time.sleep(3)
+        self.has_calibrated = True
 
     def stm_flower_once(self) -> None:
         """
@@ -138,6 +146,8 @@ class CommunicationManager:
                 message = self.stm_message_queue.get_nowait()
                 print(f"Processing from STM Queue: {message}")
                 if message == "FIN":
+                    if not self.has_calibrated:
+                        continue
                     # STM moved to the location to take a picture
                     self.state = State.WAITING_FOR_IMAGE_RECOGNITION
                     # snap a picture, and send the BT message out 
@@ -273,7 +283,7 @@ class CommunicationManager:
             self.picam2.capture_file(image_path)
             # self.picam2.close()
 
-            results = self.model(image_path)
+            results = self.model1(image_path)
             detections = []
             for result in results:
                 for box in result.boxes:
