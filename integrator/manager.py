@@ -7,7 +7,7 @@ from PIL import Image
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import List, Dict, Any, Tuple, Optional
-from constants import  TASK1_MODEL, TASK2_MODEL, SAVE_DIR, OUTPUT_DIR, TASK1_STITCHED_PATH, RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH
+from constants import TASK1_MODEL, TASK2_MODEL, SAVE_DIR, OUTPUT_DIR, TASK1_STITCHED_PATH ,RETRY_LIMIT, INVERTED_SYMBOL_MAP, ALGO_POST_PATH, CONFIDENCE_THRESHOLD
 from android import AndroidBluetoothService
 from stm import STMSerialService
 from picamera2 import Picamera2
@@ -219,8 +219,6 @@ class CommunicationManager:
         # No one needs this
         return None
         
-
-
     def test_grid_1(self) -> None:
         self.android_service.obstacle_grid.add_obstacle("1", 1, 16)
         self.android_service.obstacle_grid.add_obstacle("2", 5, 12)
@@ -394,7 +392,7 @@ class CommunicationManager:
         if payload[0] == "Bullseye":
             return True
 
-    def snap(self) -> Tuple[str, str]:
+    def snap(self) -> Tuple[str, str, str]:
         print("Snapping picture")
         for i in range(RETRY_LIMIT):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -410,7 +408,7 @@ class CommunicationManager:
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
-                    if confidence > 0.3: 
+                    if confidence > CONFIDENCE_THRESHOLD: 
                         label = result.names[int(box.cls)]
                         detections.append({"label": label, "confidence": confidence})
                         print("Inference : ", label, confidence)
@@ -418,9 +416,13 @@ class CommunicationManager:
                         result.save(output_image_path)
                         # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
                         print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
+                        # Append the picture with bounding boxes into it
+                        self.pictures.append(output_image_path)
                         return (label, confidence)
         # Continue, to just go next
         print("Returning the default value (0, 0) to continue")
+        # Append the picture that has no bounding boxes into it
+        self.pictures.append(image_path)
         return ('NA', 0)
 
     def reconnect_android(self) -> None:
