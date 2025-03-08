@@ -117,10 +117,16 @@ class CommunicationManager:
     def process_android_queue(self) -> None:
         """Process messages from the android queue."""
         try:
-            # Non-blocking check of queue
             while not self.android_message_queue.empty():
                 message = self.android_message_queue.get_nowait()
                 print(f"Processing from Android Queue: {message}")
+                
+                # Handle disconnection message from the queue from android
+                if message == "ANDROID_DISCONNECTED":
+                    print("Android disconnection detected, attempting to reconnect...")
+                    self.reconnect_android()
+                    continue
+                
                 json_data: Optional[dict] = parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
                 if message == "START1":
                     self.state = State.WAITING_FOR_ALGO_RESPONSE

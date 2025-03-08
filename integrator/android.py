@@ -79,6 +79,7 @@ class AndroidBluetoothService:
             except OSError:
                 # Exit the loop if the connection is lost.
                 print("Android connection dropped")
+                self.message_queue.put("ANDROID_DISCONNECTED")
                 break
             print("Receiver received:", msg_str)
 
@@ -102,8 +103,10 @@ class AndroidBluetoothService:
                 print(f"Sent message: {message}")
             else:
                 print("No client is connected to send the message.")
+                raise OSError("No client connection")
         except OSError as e:
             print(f"Error sending message: {e}")
+            self.message_queue.put("ANDROID_DISCONNECTED")
             raise e
 
 
