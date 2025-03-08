@@ -160,11 +160,13 @@ class CommunicationManager:
                     # snap a picture, and send the BT message out 
                     payload = self.snap()
                     print(f"payload : {payload}")
-                    # TODO : Fix this closest_obstacle issue
-                    # TODO : Fix the obstacle_id issue
-                    # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
-                    android_service.send_message("TARGET, 0, 0")
-                    # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    if payload[0] != 'NA':
+                        # TODO : This should fix the closest obstacle issue, but need to verify
+                        closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+                        android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                        # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    else:
+                        print("Payload is NA, sending the next batch of commands")
                     # Finished taking picture, send the next batch of commands
                     print("Popping from STM queue")
                     self.pop_algo_path_to_stm()
@@ -376,7 +378,7 @@ class CommunicationManager:
                         return (label, confidence)
         # Continue, to just go next
         print("Returning the default value (0, 0) to continue")
-        return (0, 0)
+        return ('NA', 0)
 
     def reconnect_android(self) -> None:
         """

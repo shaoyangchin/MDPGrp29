@@ -102,30 +102,42 @@ class ObstacleGrid:
             return None
 
         rx, ry = self.robot_position
+        if self.robot_direction == Direction.NORTH:
+            rx += 1
+            ry += 1
+        elif self.robot_direction == Direction.EAST:
+            rx += 1
+            ry -= 1
+        elif self.robot_direction == Direction.SOUTH:
+            rx -= 1
+            ry -= 1
+        elif self.robot_direction == Direction.WEST:
+            rx -=1
+            ry += 1
 
         if self.robot_direction == Direction.NORTH:
-            # Scan upward (increasing y) along the same column.
-            for y in range(ry + 1, self.height):
-                if self.grid[y][rx] is not None:
-                    return self.grid[y][rx].get("obs_id")
+            for y in range(ry, self.height):
+                cell = self.grid[rx][y]
+                if cell is not None:
+                    return cell["obs_id"]
         elif self.robot_direction == Direction.EAST:
-            # Scan to the right (increasing x) along the same row.
-            for x in range(rx + 1, self.width):
-                if self.grid[ry][x] is not None:
-                    return self.grid[ry][x].get("obs_id")
+            for x in range(rx, self.width):
+                cell = self.grid[x][ry]
+                if cell is not None:
+                    return cell["obs_id"]
         elif self.robot_direction == Direction.SOUTH:
-            # Scan downward (decreasing y) along the same column.
-            for y in range(ry - 1, -1, -1):
-                if self.grid[y][rx] is not None:
-                    return self.grid[y][rx].get("obs_id")
+            for y in range(ry, -1, -1):
+                cell = self.grid[rx][y]
+                if cell is not None:
+                    return cell["obs_id"]
         elif self.robot_direction == Direction.WEST:
-            # Scan to the left (decreasing x) along the same row.
-            for x in range(rx - 1, -1, -1):
-                if self.grid[ry][x] is not None:
-                    return self.grid[ry][x].get("obs_id")
+            for x in range(rx, -1, -1):
+                cell = self.grid[x][ry]
+                if cell is not None:
+                    return cell["obs_id"]
         
         # No obstacle found in the direction the robot is facing.
-        return "ASLKDJ"
+        return ""
 
     # NOTE: JING RONG SAYS TO USE "Live" not "live"
     def to_json(self, mode: int = 0, server_mode: str = "Live", algo_type: str = "Exhaustive Astar") -> dict:
