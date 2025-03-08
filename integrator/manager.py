@@ -161,6 +161,7 @@ class CommunicationManager:
                     # We sent over all the algo paths, and we received the FIN from STM
                     # This means that the program has ended
                     if len(self.algo_path) == 0:
+                        self.stitch_pictures()
                         android_service.send_message("FINISH TASK 1")
 
                     if not self.has_calibrated:
