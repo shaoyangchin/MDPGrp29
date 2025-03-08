@@ -69,7 +69,7 @@ def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optiona
             return
         grid.update_face(x, y, face)
 
-    elif command == "START":
+    elif command == "START1" or command == "START2":
         # Convert the current obstacle grid to JSON.
         json_data = grid.to_json()
         print("START command received. Generated JSON:")

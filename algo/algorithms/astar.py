@@ -110,8 +110,14 @@ class AStar:
             # TODO: Penalty system
             # can add a penalty here if there is a change in direction to the robot movement (robot changes its movement vertically or horizontally)
             penalty = 0
-            if v != node.v or s != node.s:
-                penalty = 40
+
+            # if change in forward backward direction, add stronger penalty
+            if v != node.v:
+                penalty += 30
+            
+            # if change in steering direction, add weaker penalty
+            if s != node.s:
+                penalty += 10
 
             next_node = Node(next_coord_vec.snap(), next_coord_vec, node.g + penalty + d, euclidean(next_coord_vec, self.end), node, v, s, d)
 
