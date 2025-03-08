@@ -298,6 +298,31 @@ class CommunicationManager:
                         print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
                         return (label, confidence)
 
+    def reconnect_android(self) -> None:
+        """
+        closes all existing connections
+        re-inits all sockets
+        restarts the server, so mobile side can (try to) reconnect
+        """
+        print("Trying to reconnect android bluetooth")
+        
+        # Close existing connections if they exist
+        if self.android_service.client_socket: self.android_service.client_socket.close()
+        if self.android_service.server_socket: self.android_service.server_socket.close()
+        
+        # Reset socket objects
+        self.android_service.client_socket = None
+        self.android_service.server_socket = None
+        self.android_service.client_info = None
+
+        # Reinitialize socket and restart receiver
+        try:
+            self.android_service.initialize_socket()
+            self.android_service_receiver = self.android_service.start_receiver_process()
+            print("Successfully reconnected to Android device")
+        except Exception as e:
+            print(f"Failed to reconnect to Android device: {e}")
+
 # Example usage:
 if __name__ == "__main__":
     # Assumption: STM connects before Android
