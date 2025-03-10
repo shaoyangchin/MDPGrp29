@@ -186,11 +186,11 @@ async def algo_live_test():
   }
   commands, obstacle_id_list = main(live_algo_input)
   
-  return { "commands": commands, "obstacle_id": obstacle_id_list[1:]}
+  return { "commands": commands, "obstacle_id_list": obstacle_id_list[1:]}
 
 @app.post("/algo/live", response_model=AlgoOutputLive, tags=["Algorithm"])
 async def algo_live(algo_input: AlgoInput):
   """Main endpoint for live mode"""
   commands, obstacle_id_list = main(algo_input.model_dump())
 
-  return { "commands": commands, "obstacle_id": obstacle_id_list[1: ]}
+  return { "commands": commands, "obstacle_id_list": obstacle_id_list[1: ]}
