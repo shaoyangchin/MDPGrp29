@@ -27,10 +27,26 @@ export const convertAlgoOutputToStepwisePosition = (
     // Handle Scan configuration
     if (position.x === -1 && position.y === -1) return position;
 
+    var x = Math.floor(position.x / GRID_BLOCK_SIZE_CM);
+    var y = Math.floor(position.y / GRID_BLOCK_SIZE_CM);
+    var theta = convertPositiveThetaToPostiveNegativeScale(position.theta);
+    var direction = convertThetaToDirection(theta)
+
+    if (direction === RobotDirection.E){
+      y = y-1;
+    }
+    else if (direction === RobotDirection.S){
+      x = x - 1;
+      y = y - 1;
+    }
+    else if (direction === RobotDirection.W){
+      x = x - 1;
+    }
+
     const parsedPosition: Position = {
-      x: Math.floor(position.x / GRID_BLOCK_SIZE_CM),
-      y: Math.floor(position.y / GRID_BLOCK_SIZE_CM),
-      theta: convertPositiveThetaToPostiveNegativeScale(position.theta),
+      x: x,
+      y: y,
+      theta: theta,
     };
     return parsedPosition;
   });
