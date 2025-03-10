@@ -23,6 +23,16 @@ class State(Enum):
     WAITING_FOR_IMAGE_RECOGNITION = auto()
     FINISH = auto()
 
+class Task(Enum):
+    WAITING = auto()
+    TASK1 = auto()
+    TASK2 = auto()
+
+class Task2State(Enum):
+    GOING_TO_FIRST_OBSTACLE = auto()
+    GOING_TO_SECOND_OBSTACLE = auto()
+
+
 @dataclass
 class CommunicationManager:
     android_service: AndroidBluetoothService = field(default_factory=AndroidBluetoothService)
@@ -33,6 +43,8 @@ class CommunicationManager:
     state: State = State.IDLE
     algo_path: List[List[Dict[str, Any]]] = field(default=None)
     has_calibrated: bool = False
+    current_task: Task = Task.WAITING
+    task2_state : Task2State = Task2State.GOING_TO_FIRST_OBSTACLE
 
     # list of paths to the pictures
     pictures: List[str] = field(default_factory=list)
@@ -100,6 +112,12 @@ class CommunicationManager:
 
         return None
 
+    def task2_first_instruction(self) -> None:
+        self.stm_service.send_message("T2100")
+        time.sleep(0.5)
+        self.stm_service.send_message("#####")
+        return None
+
     def pop_algo_path_to_stm(self) -> None:
         if len(self.algo_path) == 0:
             print("Algo_path is none")
@@ -142,9 +160,11 @@ class CommunicationManager:
                     print("Grouped commands : ", self.algo_path)
                     # Send over the initial batch of commands
                     self.pop_algo_path_to_stm()
+                    self.current_task = Task.TASK1
                 elif message == "START2":
                     # TODO : Tell STM to do something
-                    return None
+                    self.task2_first_instruction()
+                    self.current_task = Task.TASK2
         except Exception as e:
             # Queue is empty, nothing to do
             return None
@@ -157,7 +177,7 @@ class CommunicationManager:
             while not self.stm_message_queue.empty():
                 message = self.stm_message_queue.get_nowait()
                 print(f"Processing from STM Queue: {message}")
-                if message == "FIN":
+                if message == "FIN" and self.current_task == Task.TASK1:
                     # We sent over all the algo paths, and we received the FIN from STM
                     # This means that the program has ended
                     if len(self.algo_path) == 0:
@@ -181,6 +201,33 @@ class CommunicationManager:
                     print("Popping from STM queue")
                     self.pop_algo_path_to_stm()
                     print("Popped from STM queue")
+                elif message == "FIN" and self.current_task == Task.TASK2:
+                    # Specifically only for task 2, we've sent the first message across
+                    # to move the STM to the first obstacle. Now we've received the FIN
+                    payload = self.snap()
+                    print(f"payload : {payload}")
+                    if self.task2_state == Task2State.GOING_TO_FIRST_OBSTACLE:
+                        if payload[0] == '39': # Left
+                            self.stm_service.send_message("T2200")
+                            time.sleep(0.5)
+                            self.stm_service.send_message("#####")
+                        elif payload[0] == '38': # Right
+                            self.stm_service.send_message("T2201")
+                            time.sleep(0.5)
+                            self.stm_service.send_message("#####")
+                    elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
+                        if payload[0] == '39': # Left
+                            self.stm_service.send_message("T2300")
+                            time.sleep(0.5)
+                            self.stm_service.send_message("#####")
+                        elif payload[0] == '38': # Right
+                            self.stm_service.send_message("T2301")
+                            time.sleep(0.5)
+                            self.stm_service.send_message("#####")
+                    else:
+                        print("Finish task 2")
+                        self.android_service.send_message("FINISH TASK 2")
+
                 parse_stm_message(message, self.stm_service)
         except Exception as e:
             # Queue is empty, nothing to do
@@ -393,7 +440,7 @@ class CommunicationManager:
             return True
 
     def snap(self) -> Tuple[str, str, str]:
-        print("Snapping picture")
+        print("Snapping picture 1")
         for i in range(RETRY_LIMIT):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
@@ -424,6 +471,35 @@ class CommunicationManager:
         # Append the picture that has no bounding boxes into it
         self.pictures.append(image_path)
         return ('NA', 0)
+    
+    # This snap is for task 2
+    def snap2(self) -> Tuple[str, str]:
+        print("Snapping picture 2")
+        for i in range(RETRY_LIMIT):
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
+
+            self.picam2.start()
+            time.sleep(2)
+            self.picam2.capture_file(image_path)
+
+            results = self.model2(image_path)
+            detections = []
+            for result in results:
+                for box in result.boxes:
+                    confidence = float(box.conf)
+                    if confidence > CONFIDENCE_THRESHOLD: 
+                        label = result.names[int(box.cls)]
+                        detections.append({"label": label, "confidence": confidence})
+                        print("Inference : ", label, confidence)
+                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+                        result.save(output_image_path)
+                        # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
+                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
+                        return (label, confidence)
+        # Continue, to just go next
+        print("Returning the default value (39, 1) to continue")
+        return ('39', 1)
 
     def reconnect_android(self) -> None:
         """
