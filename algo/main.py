@@ -113,7 +113,7 @@ def main(algo_input: AlgoInput):
           value="FIN",
           end_position=AlgoOutputLivePosition(x=0, y=0, d = 0)
         ))
-      return algoOutputLiveCommands
+      return algoOutputLiveCommands, min_perm
 
 
 from fastapi import FastAPI
@@ -184,13 +184,13 @@ async def algo_live_test():
     "server_mode": AlgoInputMode.LIVE,
     "algo_type": AlgoType.EXHAUSTIVE_ASTAR,
   }
-  commands = main(live_algo_input)
+  commands, obstacle_id_list = main(live_algo_input)
   
-  return { "commands": commands }
+  return { "commands": commands, "obstacle_id": obstacle_id_list}
 
 @app.post("/algo/live", response_model=AlgoOutputLive, tags=["Algorithm"])
 async def algo_live(algo_input: AlgoInput):
   """Main endpoint for live mode"""
-  commands = main(algo_input.model_dump())
+  commands, obstacle_id_list = main(algo_input.model_dump())
 
-  return { "commands": commands }
+  return { "commands": commands, "obstacle_id": obstacle_id_list}
