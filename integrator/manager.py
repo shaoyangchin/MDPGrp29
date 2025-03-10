@@ -149,15 +149,22 @@ class CommunicationManager:
                     print("Android disconnection detected, attempting to reconnect...")
                     self.reconnect_android()
                     continue
-                
-                json_data: Optional[dict] = parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
-                if message == "START1":
+
+                if message == "COMPUTE_TASK1":
+                    json_data = self.android_service.obstacle_grid.to_json()
+                    print(json_data)
                     self.state = State.WAITING_FOR_ALGO_RESPONSE
                     response = requests.post(ALGO_POST_PATH, json=json_data)
                     from pprint import pprint
                     pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
                     print("Grouped commands : ", self.algo_path)
+                    self.android_service.send_message("FINISHED COMPUTING ALGO")
+                    continue
+                
+                # Otherwise, can parse the message
+                parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
+                if message == "START1":
                     # Send over the initial batch of commands
                     self.pop_algo_path_to_stm()
                     self.current_task = Task.TASK1

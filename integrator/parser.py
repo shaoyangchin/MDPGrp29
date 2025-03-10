@@ -69,13 +69,6 @@ def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optiona
             return
         grid.update_face(x, y, face)
 
-    elif command == "START1" or command == "START2":
-        # Convert the current obstacle grid to JSON.
-        json_data = grid.to_json()
-        print("START command received. Generated JSON:")
-        print(json_data)
-        return json_data
-
     elif command == "MOVE":
         if len(tokens) < 2:
             print("Invalid FACE command. Format: MOVE, dx, dy")
@@ -91,6 +84,12 @@ def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optiona
     elif command == "CLEAR":
         grid.clear()
         pass
+
+    elif command == "COMPUTE_TASK1":
+        json_data = grid.to_json()
+        print("START command received. Generated JSON:")
+        print(json_data)
+        return json_data
 
     else:
         print("Unknown command received.")
