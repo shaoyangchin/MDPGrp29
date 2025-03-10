@@ -107,6 +107,45 @@ def parse_stm_message(message: str, stm_service: STMSerialService):
                      stm_service.robot_update_callback(x, y)
             except ValueError:
                 print("Invalid robot coordinates received.")
+        elif parts[0].upper() == "COORD" and len(parts) == 4:
+            try:
+                bearing_part = parts[1].strip()
+                x_part = parts[2].strip()
+                y_part = parts[3].strip()
+                
+                if (bearing_part.startswith("B:") and 
+                    x_part.startswith("X:") and 
+                    y_part.startswith("Y:")):
+                    
+                    bearing = int(bearing_part[2:])  # Extract the value after "B:"
+                    x = int(x_part[2:])  # Extract the value after "X:"
+                    y = int(y_part[2:])  # Extract the value after "Y:"
+
+                    # Convert to grid coordinates
+                    x //= 10
+                    y //= 10
+
+                    # Currently the x-y is in the bottom of the x, so now we need to convert
+                    # to the center of the cell
+                    if bearing == 0: # north
+                        y += 1
+                    elif bearing == 1: # east
+                        x += 1
+                    elif bearing == 2: # south
+                        y -= 1
+                    elif bearing == 3: # west
+                        x -= 1
+                    
+                    # Check if values are within expected ranges
+                    if 0 <= bearing <= 3 and 0 <= x <= 19 and 0 <= y <= 19:
+                        if stm_service.robot_update_callback:
+                            stm_service.robot_update_callback(x, y, bearing)
+                    else:
+                        print("COORD values out of range:", bearing, x, y)
+                else:
+                    print("Invalid COORD format received:", message)
+            except ValueError:
+                print("Invalid COORD values received:", message)
         elif len(parts) == 2:
             try:
                 x = int(parts[0].strip())

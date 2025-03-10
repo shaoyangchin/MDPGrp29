@@ -3,6 +3,7 @@ import time
 from dataclasses import dataclass, field
 from multiprocessing import Process, Queue
 from typing import Optional, Callable
+from constants import Direction
 
 from constants import BAUD_RATE, SERIAL_PORT
 
@@ -11,7 +12,7 @@ class STMSerialService:
     serial_port: str = SERIAL_PORT
     baud_rate: int = BAUD_RATE
     serial_link: Optional[serial.Serial] = field(default=None, init=False)
-    robot_update_callback: Optional[Callable[[int, int], None]] = field(default=None, init=False)
+    robot_update_callback: Optional[Callable[[int, int, Direction], None]] = field(default=None, init=False)
     message_queue: Queue = field(default=None)
 
     def initialize_socket(self) -> None:

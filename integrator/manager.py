@@ -72,6 +72,7 @@ class CommunicationManager:
         """
         print(f"Updating robot location to: ({x}, {y}, {direction})")
         self.android_service.obstacle_grid.update_robot_position(x, y, direction)
+        self.android_service.send_message(f"ROBOT, {x}, {y}, {direction.value}")
 
     # Calibrate on startup and store calibration state so that we can 
     # handle FIN if calibrated
