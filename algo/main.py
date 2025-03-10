@@ -68,7 +68,10 @@ def main(algo_input: AlgoInput):
         simulator_algo_output = []
         for path in paths:
             for node in path:
+                # print("coord_vec: ", node.coord_vec)
+                # print("snap_coord_vec: ", node.snap_coord_vec)
                 simulator_algo_output.append(node.snap_coord_vec)
+            # print("End of path")
         
             simulator_algo_output.append(Coordinate_Vector(-1, -1, -2))
             simulator_algo_output.append(Coordinate_Vector(-1, -1, -1))

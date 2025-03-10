@@ -23,7 +23,7 @@ from shared.constants import (
     BL_Y_BOUND,
     BR_X_BOUND,
     BR_Y_BOUND,
-    _EPS,
+    EXTRA_VIRTUAL_BOUNDARY
 )
 from math import pi
 
@@ -87,28 +87,29 @@ class Map:
         ### 1. whether the robot's coordinates are within the map
 
         if not (
-            self._valid_map_coordinates(*robot_bl_coord + _EPS)
-            and self._valid_map_coordinates(*robot_tl_coord + _EPS)
-            and self._valid_map_coordinates(*robot_tr_coord + _EPS)
-            and self._valid_map_coordinates(*robot_br_coord + _EPS)
+            self._valid_map_coordinates(*robot_bl_coord)
+            and self._valid_map_coordinates(*robot_tl_coord)
+            and self._valid_map_coordinates(*robot_tr_coord)
+            and self._valid_map_coordinates(*robot_br_coord)
         ):
             # print(f"this is the position of the robot when it goes out of the map {robot_corners}")
             return False
     
 
         ### 2. whether the robot's coordinates do not intersect with the obstacles
+        
+
 
         for obs in obstacles:
-            o_b_y_coord = obs.y # Bottom y coordinate
-            o_t_y_coord = obs.y + OBSTACLE_WIDTH # Top y coordinate
-            o_l_x_coord = obs.x # Left x coordinate
-            o_r_x_coord = obs.x + OBSTACLE_WIDTH # Right x coordinate
+            o_b_y_coord = obs.y - EXTRA_VIRTUAL_BOUNDARY # Bottom y coordinate
+            o_t_y_coord = obs.y + OBSTACLE_WIDTH + EXTRA_VIRTUAL_BOUNDARY # Top y coordinate
+            o_l_x_coord = obs.x - EXTRA_VIRTUAL_BOUNDARY# Left x coordinate
+            o_r_x_coord = obs.x + OBSTACLE_WIDTH + EXTRA_VIRTUAL_BOUNDARY # Right x coordinate
 
             for robot_corner_x, robot_corner_y in robot_corners:
                 if o_l_x_coord <= robot_corner_x <= o_r_x_coord and o_b_y_coord <= robot_corner_y <= o_t_y_coord:
                     return False
             
-            i = 0
 
             for obstacle_corner_x, obstacle_corner_y in (
                 (o_l_x_coord, o_b_y_coord), # obstacle's bottom left coord
@@ -116,42 +117,24 @@ class Map:
                 (o_r_x_coord, o_t_y_coord), # obstacle's top right coord
                 (o_r_x_coord, o_b_y_coord) # obstacle's bottom right coord
             ):
-                i += 1
-                inside = False
+                crosses = 0
                 for robot_edge in robot_edges:
                     A, B = robot_edge[0], robot_edge[1]
-                    # print(f"this is A:{A} and this is B:{B}")
-                    if A[1] > B[1]:
-                        A, B = B, A
-                    
-                    if (obstacle_corner_y == A[1] or obstacle_corner_y == B[1]):
-                        obstacle_corner_y += _EPS
 
-                    if (obstacle_corner_y > B[1] or obstacle_corner_y < A[1] or obstacle_corner_x > max(A[0], B[0])):
-                        # The horizontal ray does not intersect with the edge
-                        continue
+                    if (A[1] > obstacle_corner_y and B[1] > obstacle_corner_y) or (A[1] < obstacle_corner_y and B[1] < obstacle_corner_y):
+                            continue
 
-                    if obstacle_corner_x < min(A[0], B[0]): # The ray intersects with the edge
-                        inside = not inside
-                        continue
-
-                    try:
-                        robot_edge_gradient = (B[1] - A[1]) / (B[0] - A[0])
-                    except ZeroDivisionError:
-                        robot_edge_gradient = float('inf')
-                    
-                    try:
-                        obstacle_corner_to_robot_bottom_gradient = (obstacle_corner_y - A[1]) / (obstacle_corner_x - A[0])
-                    except ZeroDivisionError:
-                        obstacle_corner_to_robot_bottom_gradient = float('inf')
-                    
-                    if obstacle_corner_to_robot_bottom_gradient >= robot_edge_gradient:
-                        # The ray intersects with the edge
-                        inside = not inside
-                        continue
-                if inside:
-                    return False
-            # return not inside
+                    if (B[0] - A[0]) == 0:
+                            intersect_x = A[0]
+                    else:
+                            m = (B[1] - A[1]) / (B[0] - A[0])
+                            if m == 0:
+                                    intersect_x = min(A[0], B[0])
+                            else:
+                                    intersect_x = A[0] + (obstacle_corner_y - A[1])/m
+                    crosses += obstacle_corner_x <= intersect_x
+                if crosses == 1:
+                        return False
         return True
     
     def blocking_obstacles(

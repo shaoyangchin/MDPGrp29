@@ -1,4 +1,5 @@
 algo/.venv
+algo/.pypy_venv
 __pycache__/
 savedimages/
 savedyoloimages/
