@@ -173,12 +173,12 @@ class CommunicationManager:
                 if message == "START1":
                     print("ASKLDJASLKDJ")
                     # Send over the initial batch of commands
-                    json_data = self.test_grid_3()
-                    print("json_data : ", json_data)
-                    response = requests.post(ALGO_POST_PATH, json=json_data)
-                    print("response: ", response)
-                    self.algo_path = self.group_commands(response.json())
-                    self.obstacles = response.json().get("obstacle_id_list")
+                    # json_data = self.test_grid_3()
+                    # print("json_data : ", json_data)
+                    # response = requests.post(ALGO_POST_PATH, json=json_data)
+                    # print("response: ", response)
+                    # self.algo_path = self.group_commands(response.json())
+                    # self.obstacles = response.json().get("obstacle_id_list")
                     self.pop_algo_path_to_stm()
                     self.current_task = Task.TASK1
                 elif message == "START2":
