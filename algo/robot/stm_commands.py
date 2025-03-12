@@ -245,6 +245,9 @@ def convertThetatoNumericDirection(theta):
             3: East
             4: West
     '''
+    while math.pi < theta:
+        theta -= 2 * math.pi
+
     # East
     if -math.pi / 4 <= theta and theta < math.pi / 4:
         return 1
