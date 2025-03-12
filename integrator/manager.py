@@ -406,7 +406,7 @@ class CommunicationManager:
         """
 
         # Calibrate the STM by default
-        # self.calibrate_stm()
+        # self.calibrate_stm(indoor=False)
 
         # json_data = self.test_grid_3()
 
@@ -421,18 +421,14 @@ class CommunicationManager:
         # self.pop_algo_path_to_stm()
 
         # commands = [
-        #     "T2100",
-        #     # "TOXXX",
-        #     # "T2200",
-        #     # "TOXXX",
-        #     # "T2300",
+        #     "FR180",
+        #     "TOXXX",
+        #     "FR180",
         # ]
-
         # for command in commands:
         #     self.stm_service.send_message(command)
         #     time.sleep(0.1)
         # self.stm_service.send_message("#####")
-        # return
 
         while True:
             # Process the message queues.
