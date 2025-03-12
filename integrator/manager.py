@@ -56,7 +56,6 @@ class CommunicationManager:
     model2: YOLO = field(init=False)
 
     def __post_init__(self):
-        self.stitch_pictures()
         os.makedirs(SAVE_DIR, exist_ok=True)
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         os.makedirs(TASK1_STITCHED_PATH, exist_ok=True)
@@ -83,9 +82,9 @@ class CommunicationManager:
     # handle FIN if calibrated
     def calibrate_stm(self) -> None:
         self.stm_service.send_message("GCXXX")
-        time.sleep(0.5)
+        time.sleep(0.01)
         self.stm_service.send_message("#####")
-        time.sleep(3)
+        time.sleep(5)
         self.has_calibrated = True
 
     def stm_flower_once(self) -> None:
@@ -134,7 +133,9 @@ class CommunicationManager:
         # Terminating case
         if len(commands) == 1 and commands[0] == "FIN":
             print("Algo_path sent FIN")
+            self.stitch_pictures()
             self.state = State.FINISH
+            android_service.send_message("FINISH TASK 1")
             return None
         for command in commands:
             print(f"Sending {command}")
@@ -143,7 +144,7 @@ class CommunicationManager:
         self.stm_service.send_message("#####")
         self.state = State.WAITING_FOR_STM_TO_MOVE
 
-    def extract_snap_positions(data):
+    def extract_snap_positions(self, data):
         result = []
         for cmd in data['commands']:
             if 'SNAP' in cmd['value']:
@@ -212,16 +213,11 @@ class CommunicationManager:
                 if message == "FIN" and self.current_task == Task.TASK1:
                     # We sent over all the algo paths, and we received the FIN from STM
                     # This means that the program has ended
-                    if len(self.algo_path) == 0:
-                        self.stitch_pictures()
-                        android_service.send_message("FINISH TASK 1")
+                    # if len(self.algo_path) == 0:
+                    #     self.stitch_pictures()
+                    #     android_service.send_message("FINISH TASK 1")
                     if not self.has_calibrated:
                         continue
-                    # STM moved to the location to take a picture
-                    self.state = State.WAITING_FOR_IMAGE_RECOGNITION
-                    # snap a picture, and send the BT message out 
-                    payload = self.snap()
-                    print(f"payload : {payload}")
 
                     latest_position = self.final_positions.pop(0)
                     lx, ly, ld = latest_position
@@ -237,13 +233,18 @@ class CommunicationManager:
                     elif ld == 3:
                         lx -= 1
                         ly += 1
-                    
                     self.update_robot_location(lx, ly, ld)
 
+                    # STM moved to the location to take a picture
+                    self.state = State.WAITING_FOR_IMAGE_RECOGNITION
+                    # snap a picture, and send the BT message out 
+                    payload = self.snap()
+                    print(f"payload : {payload}")
+
+                    closest_obstacle = self.obstacles.pop(0)
                     if payload[0] != 'NA':
                         # TODO : This should fix the closest obstacle issue, but need to verify
                         # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
-                        closest_obstacle = self.obstacles.pop(0)
                         android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
                         # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
                     else:
@@ -297,6 +298,8 @@ class CommunicationManager:
         #     "output_20250312_113317.jpg",
         #     "output_20250312_113340.jpg"
         # ] 
+
+        print("In stitch")
         
         padding = 0
 
@@ -376,6 +379,7 @@ class CommunicationManager:
         response = requests.post(ALGO_POST_PATH, json=json_data)
         self.algo_path = self.group_commands(response.json())
         self.obstacles = response.json().get("obstacle_id_list")
+        self.final_positions = self.extract_snap_positions(response.json())
         self.pop_algo_path_to_stm()
         self.current_task = Task.TASK1
         return None

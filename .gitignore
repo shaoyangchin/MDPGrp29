@@ -3,3 +3,4 @@ algo/.pypy_venv
 __pycache__/
 savedimages/
 savedyoloimages/
+stitched_images/

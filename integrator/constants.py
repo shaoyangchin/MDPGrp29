@@ -9,7 +9,7 @@ SERIAL_PORT = "/dev/ttyUSB0"
 
 SAVE_DIR = "./savedimages"
 OUTPUT_DIR = "./savedyoloimages"  # Directory to save YOLO output images
-TASK1_MODEL = "bestv7.pt"
+TASK1_MODEL = "bestv8.pt"
 # TASK2_MODEL = "bestVBest.pt"
 TASK2_MODEL = "bestVBEST2.pt"
 

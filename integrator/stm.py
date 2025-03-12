@@ -51,7 +51,6 @@ class STMSerialService:
                 # Read until newline. Adjust timeout as needed.
                 message = self.serial_link.readline().strip().decode("utf-8")
                 if message:
-                    print(f"Received from STM32: {message}")
                     return message
             except Exception as e:
                 print(f"Error receiving message: {e}")
@@ -68,7 +67,7 @@ class STMSerialService:
         while self.serial_link and self.serial_link.is_open:
             message = self.receive_message()
             if message:
-                print("Received from STM32:", message)
+                print("Received from STM32 @@@:", message)
                 self.message_queue.put(message)
             else:
                 time.sleep(0.1)
