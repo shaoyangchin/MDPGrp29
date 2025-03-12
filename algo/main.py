@@ -37,21 +37,26 @@ def _extract_obstacles_from_input(input_obstacles, algo_server_mode):
     # Live mode uses 10cm grid format (so need to *2 to align with algo's 5cm grid format)
         grid_pos_to_c_pos_multiplier *= 2
     
-    for obstacle in input_obstacles:
+    index_to_id = {}
+
+
+    for i, obstacle in enumerate(input_obstacles):
+      index_to_id[i] = obstacle["id"]
+
       obstacles.append(Obstacle(
         x=obstacle["x"] * grid_pos_to_c_pos_multiplier,
         y=obstacle["y"] * grid_pos_to_c_pos_multiplier,
         facing=Int_to_Direction_mappings[str(obstacle["d"])]
       ))
     
-    return obstacles
+    return obstacles, index_to_id
 
 
 def main(algo_input: AlgoInput):
     algo_server_mode = algo_input["server_mode"]
     algo_task_mode = algo_input["value"]["mode"]
 
-    obstacles = _extract_obstacles_from_input(algo_input["value"]["obstacles"], algo_server_mode)
+    obstacles, index_to_id = _extract_obstacles_from_input(algo_input["value"]["obstacles"], algo_server_mode)
 
     start_coord_vec = Coordinate_Vector(x=0, y=0, theta=pi/2)
     map = Map(obstacles=obstacles)
@@ -64,6 +69,10 @@ def main(algo_input: AlgoInput):
 
     min_perm, paths = algo.search()
 
+    obstacle_id_list = []
+    for index in min_perm[1: ]:
+      obstacle_id_list.append(index_to_id[index - 1])
+    
     if algo_server_mode == AlgoInputMode.SIMULATOR:
         simulator_algo_output = []
         for path in paths:
@@ -113,7 +122,8 @@ def main(algo_input: AlgoInput):
           value="FIN",
           end_position=AlgoOutputLivePosition(x=0, y=0, d = 0)
         ))
-      return algoOutputLiveCommands, min_perm
+
+      return algoOutputLiveCommands, obstacle_id_list
 
 
 from fastapi import FastAPI
@@ -186,11 +196,11 @@ async def algo_live_test():
   }
   commands, obstacle_id_list = main(live_algo_input)
   
-  return { "commands": commands, "obstacle_id_list": obstacle_id_list[1:]}
+  return { "commands": commands, "obstacle_id_list": obstacle_id_list}
 
 @app.post("/algo/live", response_model=AlgoOutputLive, tags=["Algorithm"])
 async def algo_live(algo_input: AlgoInput):
   """Main endpoint for live mode"""
   commands, obstacle_id_list = main(algo_input.model_dump())
 
-  return { "commands": commands, "obstacle_id_list": obstacle_id_list[1: ]}
+  return { "commands": commands, "obstacle_id_list": obstacle_id_list}
