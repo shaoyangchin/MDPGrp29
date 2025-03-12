@@ -55,6 +55,7 @@ class CommunicationManager:
     model2: YOLO = field(init=False)
 
     def __post_init__(self):
+        self.stitch_pictures()
         os.makedirs(SAVE_DIR, exist_ok=True)
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         os.makedirs(TASK1_STITCHED_PATH, exist_ok=True)
@@ -263,6 +264,11 @@ class CommunicationManager:
         """
         Stitch the pictures together from the list of pictures taken in task 1
         """
+        # self.pictures = [
+        #     "output_20250312_113317.jpg",
+        #     "output_20250312_113340.jpg"
+        # ] 
+        
         padding = 0
 
         if len(self.pictures) == 0:
