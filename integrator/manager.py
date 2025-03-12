@@ -31,6 +31,7 @@ class Task(Enum):
 class Task2State(Enum):
     GOING_TO_FIRST_OBSTACLE = auto()
     GOING_TO_SECOND_OBSTACLE = auto()
+    FINISH = auto()
 
 
 @dataclass
@@ -45,6 +46,7 @@ class CommunicationManager:
     has_calibrated: bool = False
     current_task: Task = Task.WAITING
     task2_state : Task2State = Task2State.GOING_TO_FIRST_OBSTACLE
+    obstacles: List[int] = field(default=None)
 
     # list of paths to the pictures
     pictures: List[str] = field(default_factory=list)
@@ -72,7 +74,8 @@ class CommunicationManager:
         """
         print(f"Updating robot location to: ({x}, {y}, {direction})")
         self.android_service.obstacle_grid.update_robot_position(x, y, direction)
-        self.android_service.send_message(f"ROBOT, {x}, {y}, {direction.value}")
+        self.android_service.send_message(f"ROBOT, {x}, {y}, {direction}")
+        print(f"ROBOT, {x}, {y}, {direction}")
 
     # Calibrate on startup and store calibration state so that we can 
     # handle FIN if calibrated
@@ -115,7 +118,7 @@ class CommunicationManager:
 
     def task2_first_instruction(self) -> None:
         self.stm_service.send_message("T2100")
-        time.sleep(0.5)
+        time.sleep(0.1)
         self.stm_service.send_message("#####")
         return None
 
@@ -159,14 +162,23 @@ class CommunicationManager:
                     from pprint import pprint
                     pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
+                    self.obstacles = response.json().get("obstacle_id_list")
                     print("Grouped commands : ", self.algo_path)
+                    print("obstacles : ", self.obstacles)
                     self.android_service.send_message("FINISHED COMPUTING ALGO")
                     continue
                 
                 # Otherwise, can parse the message
                 parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
                 if message == "START1":
+                    print("ASKLDJASLKDJ")
                     # Send over the initial batch of commands
+                    json_data = self.test_grid_3()
+                    print("json_data : ", json_data)
+                    response = requests.post(ALGO_POST_PATH, json=json_data)
+                    print("response: ", response)
+                    self.algo_path = self.group_commands(response.json())
+                    self.obstacles = response.json().get("obstacle_id_list")
                     self.pop_algo_path_to_stm()
                     self.current_task = Task.TASK1
                 elif message == "START2":
@@ -200,7 +212,8 @@ class CommunicationManager:
                     print(f"payload : {payload}")
                     if payload[0] != 'NA':
                         # TODO : This should fix the closest obstacle issue, but need to verify
-                        closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+                        # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+                        closest_obstacle = self.obstacles.pop(0)
                         android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
                         # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
                     else:
@@ -212,26 +225,30 @@ class CommunicationManager:
                 elif message == "FIN" and self.current_task == Task.TASK2:
                     # Specifically only for task 2, we've sent the first message across
                     # to move the STM to the first obstacle. Now we've received the FIN
-                    payload = self.snap()
-                    print(f"payload : {payload}")
+                    payload = self.snap2()
+                    print(f"payload2 : {payload}")
+                    print(777, self.task2_state)
                     if self.task2_state == Task2State.GOING_TO_FIRST_OBSTACLE:
-                        if payload[0] == '39': # Left
+                        print("kl12j3lk12j3kljasd")
+                        if payload[0] == 'left': # Left
                             self.stm_service.send_message("T2200")
                             time.sleep(0.5)
                             self.stm_service.send_message("#####")
-                        elif payload[0] == '38': # Right
+                        elif payload[0] == 'right': # Right
                             self.stm_service.send_message("T2201")
                             time.sleep(0.5)
                             self.stm_service.send_message("#####")
+                        self.task2_state = Task2State.GOING_TO_SECOND_OBSTACLE
                     elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
-                        if payload[0] == '39': # Left
+                        if payload[0] == 'left': # Left
                             self.stm_service.send_message("T2300")
                             time.sleep(0.5)
                             self.stm_service.send_message("#####")
-                        elif payload[0] == '38': # Right
+                        elif payload[0] == 'right': # Right
                             self.stm_service.send_message("T2301")
                             time.sleep(0.5)
                             self.stm_service.send_message("#####")
+                        self.task2_state = Task2State.FINISH
                     else:
                         print("Finish task 2")
                         self.android_service.send_message("FINISH TASK 2")
@@ -320,6 +337,14 @@ class CommunicationManager:
         self.android_service.obstacle_grid.update_face(6, 12, 0)
         return self.android_service.obstacle_grid.to_json()
 
+    def post_to_algo(self, json_data) -> None:
+        response = requests.post(ALGO_POST_PATH, json=json_data)
+        self.algo_path = self.group_commands(response.json())
+        self.obstacles = response.json().get("obstacle_id_list")
+        self.pop_algo_path_to_stm()
+        self.current_task = Task.TASK1
+        return None
+
     def start_process(self) -> None:
         """
         Called when the START command is received from the Android Bluetooth service.
@@ -333,25 +358,32 @@ class CommunicationManager:
 
         # Calibrate the STM by default
         self.calibrate_stm()
-        json_data = self.test_grid_3()
 
-        response = requests.post(ALGO_POST_PATH, json=json_data)
-        from pprint import pprint
-        pprint(response.json())
-        self.algo_path = self.group_commands(response.json())
-        print("Grouped commands : ", self.algo_path)
-        # Send over the initial batch of commands
-        self.pop_algo_path_to_stm()
+        # json_data = self.test_grid_3()
+
+        # self.post_to_algo(self.test_grid_3())
+
+        # response = requests.post(ALGO_POST_PATH, json=json_data)
+        # from pprint import pprint
+        # pprint(response.json())
+        # self.algo_path = self.group_commands(response.json())
+        # print("Grouped commands : ", self.algo_path)
+        # # Send over the initial batch of commands
+        # self.pop_algo_path_to_stm()
 
         # commands = [
-        #     "FC090",
-        #     "FL090",
+        #     "T2100",
+        #     # "TOXXX",
+        #     # "T2200",
+        #     # "TOXXX",
+        #     # "T2300",
         # ]
 
         # for command in commands:
         #     self.stm_service.send_message(command)
         #     time.sleep(0.1)
         # self.stm_service.send_message("#####")
+        # return
 
         while True:
             # Process the message queues.

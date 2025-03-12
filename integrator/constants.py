@@ -10,7 +10,8 @@ SERIAL_PORT = "/dev/ttyUSB0"
 SAVE_DIR = "./savedimages"
 OUTPUT_DIR = "./savedyoloimages"  # Directory to save YOLO output images
 TASK1_MODEL = "bestv5.pt"
-TASK2_MODEL = "bestVBEST.pt"
+# TASK2_MODEL = "bestVBest.pt"
+TASK2_MODEL = "bestVBEST2.pt"
 
 TASK1_STITCHED_PATH = "./stitched_images"
 
@@ -57,3 +58,6 @@ class Direction(Enum):
     EAST = 1
     SOUTH = 2
     WEST = 3
+
+
+CONFIDENCE_THRESHOLD = 0.3
