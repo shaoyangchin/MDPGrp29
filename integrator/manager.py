@@ -406,7 +406,7 @@ class CommunicationManager:
         """
 
         # Calibrate the STM by default
-        self.calibrate_stm()
+        # self.calibrate_stm()
 
         # json_data = self.test_grid_3()
 
