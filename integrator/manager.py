@@ -47,6 +47,7 @@ class CommunicationManager:
     current_task: Task = Task.WAITING
     task2_state : Task2State = Task2State.GOING_TO_FIRST_OBSTACLE
     obstacles: List[int] = field(default=None)
+    final_positions: List[Tuple[int, int, int]] = field(default=None)
 
     # list of paths to the pictures
     pictures: List[str] = field(default_factory=list)
@@ -119,7 +120,7 @@ class CommunicationManager:
 
     def task2_first_instruction(self) -> None:
         self.stm_service.send_message("T2100")
-        time.sleep(0.1)
+        time.sleep(0.01)
         self.stm_service.send_message("#####")
         return None
 
@@ -138,9 +139,17 @@ class CommunicationManager:
         for command in commands:
             print(f"Sending {command}")
             self.stm_service.send_message(command)
-            time.sleep(0.1)
+            time.sleep(0.01)
         self.stm_service.send_message("#####")
         self.state = State.WAITING_FOR_STM_TO_MOVE
+
+    def extract_snap_positions(data):
+        result = []
+        for cmd in data['commands']:
+            if 'SNAP' in cmd['value']:
+                pos = cmd['end_position']
+                result.append((pos['x'], pos['y'], pos['d']))
+        return result
 
     def process_android_queue(self) -> None:
         """Process messages from the android queue."""
@@ -164,8 +173,10 @@ class CommunicationManager:
                     pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
                     self.obstacles = response.json().get("obstacle_id_list")
+                    self.final_positions = self.extract_snap_positions(response.json())
                     print("Grouped commands : ", self.algo_path)
                     print("obstacles : ", self.obstacles)
+                    print("final_positions : ", self.final_positions)
                     self.android_service.send_message("FINISHED COMPUTING ALGO")
                     continue
                 
@@ -211,6 +222,24 @@ class CommunicationManager:
                     # snap a picture, and send the BT message out 
                     payload = self.snap()
                     print(f"payload : {payload}")
+
+                    latest_position = self.final_positions.pop(0)
+                    lx, ly, ld = latest_position
+                    if ld == 0:
+                        lx += 1
+                        ly += 1
+                    elif ld == 1:
+                        lx += 1
+                        ly -= 1
+                    elif ld == 2:
+                        lx -= 1
+                        ly -= 1
+                    elif ld == 3:
+                        lx -= 1
+                        ly += 1
+                    
+                    self.update_robot_location(lx, ly, ld)
+
                     if payload[0] != 'NA':
                         # TODO : This should fix the closest obstacle issue, but need to verify
                         # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
@@ -233,21 +262,21 @@ class CommunicationManager:
                         print("kl12j3lk12j3kljasd")
                         if payload[0] == 'left': # Left
                             self.stm_service.send_message("T2200")
-                            time.sleep(0.5)
+                            time.sleep(0.1)
                             self.stm_service.send_message("#####")
                         elif payload[0] == 'right': # Right
                             self.stm_service.send_message("T2201")
-                            time.sleep(0.5)
+                            time.sleep(0.1)
                             self.stm_service.send_message("#####")
                         self.task2_state = Task2State.GOING_TO_SECOND_OBSTACLE
                     elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
                         if payload[0] == 'left': # Left
                             self.stm_service.send_message("T2300")
-                            time.sleep(0.5)
+                            time.sleep(0.1)
                             self.stm_service.send_message("#####")
                         elif payload[0] == 'right': # Right
                             self.stm_service.send_message("T2301")
-                            time.sleep(0.5)
+                            time.sleep(0.1)
                             self.stm_service.send_message("#####")
                         self.task2_state = Task2State.FINISH
                     else:
