@@ -80,8 +80,11 @@ class CommunicationManager:
 
     # Calibrate on startup and store calibration state so that we can 
     # handle FIN if calibrated
-    def calibrate_stm(self) -> None:
-        self.stm_service.send_message("GCXXX")
+    def calibrate_stm(self, indoor=True) -> None:
+        if indoor:
+            self.stm_service.send_message("GC000")
+        else:
+            self.stm_service.send_message("GC001")
         time.sleep(0.01)
         self.stm_service.send_message("#####")
         time.sleep(5)
@@ -158,6 +161,13 @@ class CommunicationManager:
             while not self.android_message_queue.empty():
                 message = self.android_message_queue.get_nowait()
                 print(f"Processing from Android Queue: {message}")
+
+                if message == "CALIBRATE0":
+                    self.calibrate_stm(indoor=True)
+                    continue
+                if message == "CALIBRATE1":
+                    self.calibrate_stm(indoor=False)
+                    continue
                 
                 # Handle disconnection message from the queue from android
                 if message == "ANDROID_DISCONNECTED":
