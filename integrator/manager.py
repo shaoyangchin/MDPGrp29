@@ -531,6 +531,10 @@ class CommunicationManager:
 
             results = self.model1(image_path)
             detections = []
+            max_confidence = 0
+            max_label = None
+            max_result = None
+
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
@@ -538,15 +542,22 @@ class CommunicationManager:
                         label = result.names[int(box.cls)]
                         detections.append({"label": label, "confidence": confidence})
                         print("Inference : ", label, confidence)
-                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
-                        result.save(output_image_path)
-                        # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
-                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
-                        # Append the picture with bounding boxes into it
-                        self.pictures.append(output_image_path)
-                        return (label, confidence)
+
+                        if confidence > max_confidence:
+                            max_confidence = confidence
+                            max_label = label
+                            max_result = result
+            
+            if max_label is not None:
+                output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+                max_result.save(output_image_path)
+                print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+                # Append the picture with bounding boxes into it
+                self.pictures.append(output_image_path)
+                return (max_label, max_confidence)
+
         # Continue, to just go next
-        print("Returning the default value (0, 0) to continue")
+        print("Returning the default value ('NA', 0) to continue")
         # Append the picture that has no bounding boxes into it
         self.pictures.append(image_path)
         return ('NA', 0)
