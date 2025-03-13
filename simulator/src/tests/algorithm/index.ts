@@ -5,12 +5,24 @@ import { AlgoTestCorners } from "./corners";
 import { AlgoTestCustom } from "./custom";
 import { AlgoTestObstacles_5_Basic } from "./obstacles_5";
 import { AlgoTestObstacles_7 } from "./obstacles_7";
+import {PYP_8_obstacles_1_250312} from "./obstacles_8";
 import { AlgoTestShapes_V } from "./shapes";
 import {
   AlgoTestCollisionCheck_A,
   AlgoTestCollisionCheck_B,
   AlgoTestCollisionCheck_C,
 } from "./collision_check";
+import {
+  PYP_5_Obstacles_1_250312,
+} from "./pyp_obstacles_5";
+import {
+  PYP_7_Obstacles_1_250312,
+} from "./pyp_obstacles_7";
+import {
+  Obstacle_on_board_TR,
+  Obstacle_on_board_BL,
+  Obstacle_on_board_BR,
+} from "./obstacle_on_board";
 import { AlgoTestOfficialMockLayout } from "./official_mock_layout";
 
 /** Interface for Algorithm Test Data
@@ -32,6 +44,12 @@ export enum AlgoTestEnum {
   AlgoTestCollisionCheck_B = "Collision Checking (B)",
   AlgoTestCollisionCheck_C = "Collision Checking (C)",
   AlgoTestOfficialMockLayout = "Official Mock Layout",
+  PYP_5_Obstacles_1_250312 = "5 Obstacle PYP 1",
+  PYP_7_Obstacles_1_250312 = "7 Obstacle PYP 1",
+  PYP_8_obstacles_1_250312 = "8 Obstacle PYP 1",
+  Obstacle_on_board_BL = "5 Obstacle on board BL",
+  Obstacle_on_board_TR = "7 Obstacle on board TR",
+  Obstacle_on_board_BR = "6 Obstacle on board BR",
 }
 
 export const AlgoTestEnumsList = [
@@ -46,6 +64,12 @@ export const AlgoTestEnumsList = [
   AlgoTestEnum.AlgoTestCollisionCheck_B,
   AlgoTestEnum.AlgoTestCollisionCheck_C,
   AlgoTestEnum.AlgoTestOfficialMockLayout,
+  AlgoTestEnum.PYP_5_Obstacles_1_250312,
+  AlgoTestEnum.PYP_7_Obstacles_1_250312,
+  AlgoTestEnum.PYP_8_obstacles_1_250312,
+  AlgoTestEnum.Obstacle_on_board_BL,
+  AlgoTestEnum.Obstacle_on_board_TR,
+  AlgoTestEnum.Obstacle_on_board_BR,
 ];
 
 export const AlgoTestEnumMapper = {
@@ -60,6 +84,12 @@ export const AlgoTestEnumMapper = {
   [AlgoTestEnum.AlgoTestCollisionCheck_B]: AlgoTestCollisionCheck_B,
   [AlgoTestEnum.AlgoTestCollisionCheck_C]: AlgoTestCollisionCheck_C,
   [AlgoTestEnum.AlgoTestOfficialMockLayout]: AlgoTestOfficialMockLayout,
+  [AlgoTestEnum.PYP_5_Obstacles_1_250312]: PYP_5_Obstacles_1_250312,
+  [AlgoTestEnum.PYP_7_Obstacles_1_250312]: PYP_7_Obstacles_1_250312,
+  [AlgoTestEnum.PYP_8_obstacles_1_250312]: PYP_8_obstacles_1_250312,
+  [AlgoTestEnum.Obstacle_on_board_BL]: Obstacle_on_board_BL,
+  [AlgoTestEnum.Obstacle_on_board_TR]: Obstacle_on_board_TR,
+  [AlgoTestEnum.Obstacle_on_board_BR]: Obstacle_on_board_BR,
 };
 
 // Specific Test Exports

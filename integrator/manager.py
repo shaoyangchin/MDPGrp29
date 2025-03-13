@@ -539,6 +539,10 @@ class CommunicationManager:
 
             results = self.model1(image_path)
             detections = []
+            max_confidence = 0
+            max_label = None
+            max_result = None
+
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
@@ -546,15 +550,61 @@ class CommunicationManager:
                         label = result.names[int(box.cls)]
                         detections.append({"label": label, "confidence": confidence})
                         print("Inference : ", label, confidence)
+
+                        if confidence > max_confidence:
+                            max_confidence = confidence
+                            max_label = label
+                            max_result = result
+            
+            if max_label is not None:
+                # Detected left or right
+                if max_label == "left" or max_label == "right":
+                    # Use model2 on the same image
+                    results2 = self.model2(image_path)
+                    max_confidence2 = 0
+                    max_label2 = None
+                    max_result2 = None
+                    
+                    # Get the max of the results
+                    for result in results2:
+                        for box in result.boxes:
+                            confidence = float(box.conf)
+                            if confidence > CONFIDENCE_THRESHOLD:
+                                label = result.names[int(box.cls)]
+                                print("Model2 Inference : ", label, confidence)
+                                
+                                if confidence > max_confidence2:
+                                    max_confidence2 = confidence
+                                    max_label2 = label
+                                    max_result2 = result
+                    
+                    # If model2 found something with confidence above threshold, use their left/right instead
+                    if max_label2 is not None:
+                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}_model2.jpg"
+                        max_result2.save(output_image_path)
+                        print(f"✅ Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
+                        # Append the picture with bounding boxes from model2
+                        self.pictures.append(output_image_path)
+                        return (max_label2, max_confidence2)
+                    else:
                         output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
-                        result.save(output_image_path)
-                        # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
-                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
+                        max_result.save(output_image_path)
+                        print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
                         # Append the picture with bounding boxes into it
                         self.pictures.append(output_image_path)
-                        return (label, confidence)
+                        return (max_label, max_confidence)
+
+                # Not left or right, just use model 1 
+                else:
+                    output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+                    max_result.save(output_image_path)
+                    print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+                    # Append the picture with bounding boxes into it
+                    self.pictures.append(output_image_path)
+                    return (max_label, max_confidence)
+
         # Continue, to just go next
-        print("Returning the default value (0, 0) to continue")
+        print("Returning the default value ('NA', 0) to continue")
         # Append the picture that has no bounding boxes into it
         self.pictures.append(image_path)
         return ('NA', 0)
