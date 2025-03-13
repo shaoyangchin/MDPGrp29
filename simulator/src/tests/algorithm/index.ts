@@ -5,6 +5,7 @@ import { AlgoTestCorners } from "./corners";
 import { AlgoTestCustom } from "./custom";
 import { AlgoTestObstacles_5_Basic } from "./obstacles_5";
 import { AlgoTestObstacles_7 } from "./obstacles_7";
+import {PYP_8_obstacles_1_250312} from "./obstacles_8";
 import { AlgoTestShapes_V } from "./shapes";
 import {
   AlgoTestCollisionCheck_A,
@@ -45,6 +46,7 @@ export enum AlgoTestEnum {
   AlgoTestOfficialMockLayout = "Official Mock Layout",
   PYP_5_Obstacles_1_250312 = "5 Obstacle PYP 1",
   PYP_7_Obstacles_1_250312 = "7 Obstacle PYP 1",
+  PYP_8_obstacles_1_250312 = "8 Obstacle PYP 1",
   Obstacle_on_board_BL = "5 Obstacle on board BL",
   Obstacle_on_board_TR = "7 Obstacle on board TR",
   Obstacle_on_board_BR = "6 Obstacle on board BR",
@@ -64,6 +66,7 @@ export const AlgoTestEnumsList = [
   AlgoTestEnum.AlgoTestOfficialMockLayout,
   AlgoTestEnum.PYP_5_Obstacles_1_250312,
   AlgoTestEnum.PYP_7_Obstacles_1_250312,
+  AlgoTestEnum.PYP_8_obstacles_1_250312,
   AlgoTestEnum.Obstacle_on_board_BL,
   AlgoTestEnum.Obstacle_on_board_TR,
   AlgoTestEnum.Obstacle_on_board_BR,
@@ -83,6 +86,7 @@ export const AlgoTestEnumMapper = {
   [AlgoTestEnum.AlgoTestOfficialMockLayout]: AlgoTestOfficialMockLayout,
   [AlgoTestEnum.PYP_5_Obstacles_1_250312]: PYP_5_Obstacles_1_250312,
   [AlgoTestEnum.PYP_7_Obstacles_1_250312]: PYP_7_Obstacles_1_250312,
+  [AlgoTestEnum.PYP_8_obstacles_1_250312]: PYP_8_obstacles_1_250312,
   [AlgoTestEnum.Obstacle_on_board_BL]: Obstacle_on_board_BL,
   [AlgoTestEnum.Obstacle_on_board_TR]: Obstacle_on_board_TR,
   [AlgoTestEnum.Obstacle_on_board_BR]: Obstacle_on_board_BR,

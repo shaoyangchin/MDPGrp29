@@ -13,7 +13,7 @@ ROBOT_VERT_OFFSET = (ROBOT_HEIGHT - ROBOT_ACTUAL_HEIGHT) / 2
 
 
 # To add a virtual boundary to the obstacle to make sure it does not scrape past the obstacle.
-EXTRA_VIRTUAL_BOUNDARY = 1
+EXTRA_VIRTUAL_BOUNDARY = 0.5
 OBSTACLE_WIDTH = 10
 
 ROBOT_MIN_CAMERA_DIST = 15
@@ -85,5 +85,5 @@ SNAP_COORD = DIST # for cell snap (coords) 5. Max value < 1.5* min(DIST_BL, DIST
 SNAP_THETA = 15 # for cell snap (theta) 15
 
 MAX_X_ERR = 5, 5  # L, R (Configurable: Change to edit the node boundaries)
-MAX_Y_ERR = 5, 5 # U, D (Configurable: Change to edit the node boundaries)
+MAX_Y_ERR = 5, 35 # U, D (Configurable: Change to edit the node boundaries)
 MAX_THETA_ERR = math.pi / 12
