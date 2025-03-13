@@ -420,17 +420,17 @@ class CommunicationManager:
         # # Send over the initial batch of commands
         # self.pop_algo_path_to_stm()
 
-        commands = [
-             "FC050",
-             "TOXXX",
-             "FC100",
-         ]
-        for command in commands:
-             self.stm_service.send_message(command)
-             time.sleep(0.1)
-        self.stm_service.send_message("#####")
-        
-        return 
+        # commands = [
+        #      "FC050",
+        #      "TOXXX",
+        #      "FC100",
+        #  ]
+        # for command in commands:
+        #      self.stm_service.send_message(command)
+        #      time.sleep(0.1)
+        # self.stm_service.send_message("#####")
+        # 
+        # return 
 
         while True:
             # Process the message queues.
@@ -537,7 +537,7 @@ class CommunicationManager:
             self.picam2.capture_file(image_path)
             # self.picam2.close()
 
-            results = self.model1(image_path)
+            results = self.model1(image_path, classes=[0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30])
             detections = []
             max_confidence = 0
             max_label = None
@@ -620,7 +620,7 @@ class CommunicationManager:
             time.sleep(2)
             self.picam2.capture_file(image_path)
 
-            results = self.model2(image_path)
+            results = self.model2(image_path, classes=[22,25])
             detections = []
             for result in results:
                 for box in result.boxes:
