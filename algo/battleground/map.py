@@ -30,16 +30,16 @@ from math import pi
 class Map:
     bounds = {
         Movement.FWD: [
-            BUFFER, 
-            BUFFER + ROBOT_WIDTH,
-            BUFFER + DIST_FWD + ROBOT_HEIGHT,
-            BUFFER
+            BUFFER + EXTRA_VIRTUAL_BOUNDARY, 
+            BUFFER + ROBOT_WIDTH + EXTRA_VIRTUAL_BOUNDARY,
+            BUFFER + DIST_FWD + ROBOT_HEIGHT + EXTRA_VIRTUAL_BOUNDARY,
+            BUFFER + EXTRA_VIRTUAL_BOUNDARY
         ],
         Movement.BWD: [
-            BUFFER,
-            BUFFER + ROBOT_WIDTH,
-            BUFFER + ROBOT_HEIGHT,
-            BUFFER + DIST_BWD
+            BUFFER + EXTRA_VIRTUAL_BOUNDARY,
+            BUFFER + ROBOT_WIDTH+ EXTRA_VIRTUAL_BOUNDARY,
+            BUFFER + ROBOT_HEIGHT + EXTRA_VIRTUAL_BOUNDARY,
+            BUFFER + DIST_BWD + EXTRA_VIRTUAL_BOUNDARY
         ],
         Movement.FWD_LEFT: FL_X_BOUND + FL_Y_BOUND,
         Movement.FWD_RIGHT: FR_X_BOUND + FR_Y_BOUND,
