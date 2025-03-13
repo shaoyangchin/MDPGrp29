@@ -420,15 +420,17 @@ class CommunicationManager:
         # # Send over the initial batch of commands
         # self.pop_algo_path_to_stm()
 
-        # commands = [
-        #     "FR180",
-        #     "TOXXX",
-        #     "FR180",
-        # ]
-        # for command in commands:
-        #     self.stm_service.send_message(command)
-        #     time.sleep(0.1)
-        # self.stm_service.send_message("#####")
+        commands = [
+             "FC050",
+             "TOXXX",
+             "FC100",
+         ]
+        for command in commands:
+             self.stm_service.send_message(command)
+             time.sleep(0.1)
+        self.stm_service.send_message("#####")
+        
+        return 
 
         while True:
             # Process the message queues.
