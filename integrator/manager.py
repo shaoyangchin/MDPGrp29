@@ -13,8 +13,182 @@ from stm import STMSerialService
 from picamera2 import Picamera2
 from ultralytics import YOLO
 from constants import Direction
-from multiprocessing import Queue
+from multiprocessing import Queue, Process
 from parser import parse_android_message, parse_stm_message
+
+
+def inference_worker(image_queue: Queue, result_queue: Queue, model1_path: str, model2_path: str, 
+                     save_dir: str, output_dir: str, confidence_threshold: float):
+    """
+    Worker process function that continually processes images from the queue.
+    """
+    # Import here to avoid issues with multiprocessing
+    from ultralytics import YOLO
+    
+    # Load models
+    print("Inference worker: Loading models...")
+    model1 = YOLO(model1_path)
+    model2 = YOLO(model2_path)
+    print("Inference worker: Models loaded")
+    
+    while True:
+        try:
+            # Get image data from queue (non-blocking with timeout)
+            image_data = image_queue.get(timeout=0.5)
+            
+            # Unpack image data
+            image_path = image_data['image_path']
+            timestamp = image_data['timestamp']
+            obstacle_id = image_data.get('obstacle_id')
+            request_id = image_data['request_id']
+            task_type = image_data.get('task_type', 'task1')
+            
+            print(f"Inference worker: Processing image {image_path} for {task_type}")
+            
+            # For Task2, use model2 directly
+            if task_type == 'task2':
+                results = model2(image_path)
+                detections = []
+                max_confidence = 0
+                max_label = None
+                max_result = None
+                
+                for result in results:
+                    for box in result.boxes:
+                        confidence = float(box.conf)
+                        if confidence > confidence_threshold:
+                            label = result.names[int(box.cls)]
+                            detections.append({"label": label, "confidence": confidence})
+                            print(f"Inference worker: Task2 detected {label} with confidence {confidence}")
+                            
+                            if confidence > max_confidence:
+                                max_confidence = confidence
+                                max_label = label
+                                max_result = result
+                
+                if max_label is not None:
+                    output_image_path = f"{output_dir}/output_{timestamp}_task2.jpg"
+                    max_result.save(output_image_path)
+                    print(f"Inference worker: Task2 detected '{max_label}' with {max_confidence:.2f} confidence")
+                else:
+                    max_label = '39'  # Default for task 2 if nothing detected
+                    max_confidence = 1
+                    output_image_path = image_path
+                
+                # Put result in result queue
+                result_data = {
+                    'request_id': request_id,
+                    'label': max_label,
+                    'confidence': max_confidence,
+                    'image_path': output_image_path,
+                    'obstacle_id': obstacle_id,
+                    'task_type': task_type
+                }
+                result_queue.put(result_data)
+                continue
+                
+            # Process with model1 for Task1
+            results = model1(image_path)
+            detections = []
+            max_confidence = 0
+            max_label = None
+            max_result = None
+            
+            for result in results:
+                for box in result.boxes:
+                    confidence = float(box.conf)
+                    if confidence > confidence_threshold:
+                        label = result.names[int(box.cls)]
+                        detections.append({"label": label, "confidence": confidence})
+                        print(f"Inference worker: Detected {label} with confidence {confidence}")
+                        
+                        if confidence > max_confidence:
+                            max_confidence = confidence
+                            max_label = label
+                            max_result = result
+            
+            # Variables to track final result
+            final_label = None
+            final_confidence = 0
+            output_image_path = None
+            
+            if max_label is not None:
+                # If model1 detected left or right, use model2 for a more accurate detection
+                if max_label == "left" or max_label == "right":
+                    print(f"Model1 detected {max_label}, using model2 for more accurate left/right detection")
+                    
+                    # Use model2 on the same image
+                    results2 = model2(image_path)
+                    max_confidence2 = 0
+                    max_label2 = None
+                    max_result2 = None
+                    
+                    for result in results2:
+                        for box in result.boxes:
+                            confidence = float(box.conf)
+                            if confidence > confidence_threshold:
+                                label = result.names[int(box.cls)]
+                                print(f"Model2 Inference: {label} with confidence {confidence}")
+                                
+                                if confidence > max_confidence2:
+                                    max_confidence2 = confidence
+                                    max_label2 = label
+                                    max_result2 = result
+                    
+                    # If model2 found something with confidence above threshold
+                    if max_label2 is not None:
+                        output_image_path = f"{output_dir}/output_{timestamp}_model2.jpg"
+                        max_result2.save(output_image_path)
+                        print(f"Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
+                        final_label = max_label2
+                        final_confidence = max_confidence2
+                    else:
+                        # Fallback to model1 if model2 couldn't find anything
+                        output_image_path = f"{output_dir}/output_{timestamp}.jpg"
+                        max_result.save(output_image_path)
+                        print(f"Falling back to Model1: '{max_label}' with {max_confidence:.2f} confidence.")
+                        final_label = max_label
+                        final_confidence = max_confidence
+                else:
+                    # For non-left/right detections, use model1 results directly
+                    output_image_path = f"{output_dir}/output_{timestamp}.jpg"
+                    max_result.save(output_image_path)
+                    print(f"Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+                    final_label = max_label
+                    final_confidence = max_confidence
+            else:
+                # No detection above threshold
+                final_label = 'NA'
+                final_confidence = 0
+                output_image_path = image_path  # Use the original image
+                
+            # Put result in result queue
+            result_data = {
+                'request_id': request_id,
+                'label': final_label,
+                'confidence': final_confidence,
+                'image_path': output_image_path,
+                'obstacle_id': obstacle_id,
+                'task_type': task_type
+            }
+            result_queue.put(result_data)
+            
+        except Exception as e:
+            print(f"Inference worker error: {e}")
+            # Handle queue empty exception (don't put error in result queue)
+            if not isinstance(e, multiprocessing.queues.Empty):
+                # Only put error in result queue for non-queue-empty errors
+                error_result = {
+                    'request_id': request_id if 'request_id' in locals() else 'unknown',
+                    'error': str(e),
+                    'label': 'NA',
+                    'confidence': 0,
+                    'image_path': None,
+                    'obstacle_id': obstacle_id if 'obstacle_id' in locals() else None,
+                    'task_type': task_type if 'task_type' in locals() else 'unknown'
+                }
+                result_queue.put(error_result)
+            time.sleep(0.1)  # Sleep briefly to avoid CPU spinning if queue is empty
 
 class State(Enum):
     IDLE = auto()
@@ -47,6 +221,7 @@ class CommunicationManager:
     current_task: Task = Task.WAITING
     task2_state : Task2State = Task2State.GOING_TO_FIRST_OBSTACLE
     obstacles: List[int] = field(default=None)
+    total_obstacles: int = 0
     final_positions: List[Tuple[int, int, int]] = field(default=None)
 
     # list of paths to the pictures
@@ -54,6 +229,13 @@ class CommunicationManager:
 
     model1: YOLO = field(init=False)
     model2: YOLO = field(init=False)
+
+    # New fields for background processing
+    image_queue: Queue = field(default_factory=Queue)
+    result_queue: Queue = field(default_factory=Queue)
+    inference_process: Process = field(default=None)
+    pending_requests: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    next_request_id: int = field(default=0)
 
     def __post_init__(self):
         os.makedirs(SAVE_DIR, exist_ok=True)
@@ -67,6 +249,23 @@ class CommunicationManager:
         self.picam2.configure(self.picam2.create_still_configuration())
         # Set the STM service's robot update callback to update the obstacle grid.
         self.stm_service.robot_update_callback = self.update_robot_location
+
+        # Start the inference worker process
+        self.inference_process = Process(
+            target=inference_worker,
+            args=(
+                self.image_queue,
+                self.result_queue,
+                TASK1_MODEL,
+                TASK2_MODEL,
+                SAVE_DIR,
+                OUTPUT_DIR,
+                CONFIDENCE_THRESHOLD
+            )
+        )
+        self.inference_process.daemon = True
+        self.inference_process.start()
+        print("Inference worker process started")
 
     def update_robot_location(self, x: int, y: int, direction: Direction) -> None:
         """
@@ -174,6 +373,7 @@ class CommunicationManager:
                     pprint(response.json())
                     self.algo_path = self.group_commands(response.json())
                     self.obstacles = response.json().get("obstacle_id_list")
+                    self.total_obstacles = len(self.obstacles)
                     self.final_positions = self.extract_snap_positions(response.json())
                     print("Grouped commands : ", self.algo_path)
                     print("obstacles : ", self.obstacles)
@@ -202,6 +402,94 @@ class CommunicationManager:
             # Queue is empty, nothing to do
             return None
         return None
+
+    def check_inference_result(self) -> None:
+        """
+        Check for any completed inference results and process them
+        """
+        try:
+            # Non-blocking check for results
+            while not self.result_queue.empty():
+                result = self.result_queue.get_nowait()
+                request_id = result.get('request_id')
+                
+                if request_id in self.pending_requests:
+                    # Update pending request with results
+                    self.pending_requests[request_id].update({
+                        'status': 'completed',
+                        'label': result.get('label'),
+                        'confidence': result.get('confidence'),
+                        'image_path': result.get('image_path')
+                    })
+                    
+                    # If there's an image path, add it to the pictures list
+                    if result.get('image_path'):
+                        self.pictures.append(result.get('image_path'))
+                    
+                    # Handle the completed request based on the current task
+                    self.handle_completed_request(request_id)
+                else:
+                    print(f"Warning: Received result for unknown request {request_id}")
+        except Exception as e:
+            print(f"Error checking inference results: {e}")
+
+    def handle_completed_request(self, request_id: str) -> None:
+        """
+        Process a completed inference request
+        """
+        request = self.pending_requests[request_id]
+        
+        if request.get('status') != 'completed':
+            return  # Not yet completed
+        
+        # Process based on task context
+        if self.current_task == Task.TASK1 and request.get('task_type') == 'task1':
+            # For Task 1, send target message to Android
+            label = request.get('label', 'NA')
+            confidence = request.get('confidence', 0)
+            obstacle_id = request.get('obstacle_id')
+            
+            if label != 'NA':
+                self.android_service.send_message(f"TARGET, {obstacle_id}, {INVERTED_SYMBOL_MAP[label]}")
+                print(f"Sent TARGET message for obstacle {obstacle_id} with symbol {INVERTED_SYMBOL_MAP[label]}")
+            
+            # Mark as processed to avoid duplicate handling
+            self.pending_requests[request_id]['status'] = 'processed'
+
+            if self.total_obstacles == request_id:
+                print("Finished from handle_completed_request")
+                self.stitch_pictures()
+                self.state = State.FINISH
+                android_service.send_message("FINISH TASK 1")
+            
+        elif self.current_task == Task.TASK2 and request.get('task_type') == 'task2':
+            # For Task 2, handle left/right direction
+            label = request.get('label', 'NA')
+            
+            if self.task2_state == Task2State.GOING_TO_FIRST_OBSTACLE:
+                if label == 'left':
+                    self.stm_service.send_message("T2200")
+                    time.sleep(0.1)
+                    self.stm_service.send_message("#####")
+                elif label == 'right':
+                    self.stm_service.send_message("T2201")
+                    time.sleep(0.1)
+                    self.stm_service.send_message("#####")
+                self.task2_state = Task2State.GOING_TO_SECOND_OBSTACLE
+                
+            elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
+                if label == 'left':
+                    self.stm_service.send_message("T2300")
+                    time.sleep(0.1)
+                    self.stm_service.send_message("#####")
+                elif label == 'right':
+                    self.stm_service.send_message("T2301")
+                    time.sleep(0.1)
+                    self.stm_service.send_message("#####")
+                self.task2_state = Task2State.FINISH
+                
+            # Mark as processed
+            self.pending_requests[request_id]['status'] = 'processed'
 
     def process_stm_queue(self) -> None:
         """Process messages from the stm queue."""
@@ -238,51 +526,61 @@ class CommunicationManager:
                     # STM moved to the location to take a picture
                     self.state = State.WAITING_FOR_IMAGE_RECOGNITION
                     # snap a picture, and send the BT message out 
-                    payload = self.snap()
-                    print(f"payload : {payload}")
 
-                    closest_obstacle = self.obstacles.pop(0)
-                    if payload[0] != 'NA':
-                        # TODO : This should fix the closest obstacle issue, but need to verify
-                        # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
-                        android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
-                        # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
-                    else:
-                        print("Payload is NA, sending the next batch of commands")
-                    # Finished taking picture, send the next batch of commands
-                    print("Popping from STM queue")
+                    snap_result = self.snap()
+                    request_id = snap_result[2]
+
                     self.pop_algo_path_to_stm()
-                    print("Popped from STM queue")
+
+                    # payload = self.snap()
+                    # print(f"payload : {payload}")
+
+                    # closest_obstacle = self.obstacles.pop(0)
+                    # if payload[0] != 'NA':
+                    #     # TODO : This should fix the closest obstacle issue, but need to verify
+                    #     # closest_obstacle = android_service.obstacle_grid.find_closest_obstacle_in_direction()
+                    #     android_service.send_message(f"TARGET, {closest_obstacle}, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    #     # android_service.send_message(f"TARGET, 0, {INVERTED_SYMBOL_MAP[payload[0]]}")
+                    # else:
+                    #     print("Payload is NA, sending the next batch of commands")
+                    # # Finished taking picture, send the next batch of commands
+                    # print("Popping from STM queue")
+                    # self.pop_algo_path_to_stm()
+                    # print("Popped from STM queue")
                 elif message == "FIN" and self.current_task == Task.TASK2:
                     # Specifically only for task 2, we've sent the first message across
                     # to move the STM to the first obstacle. Now we've received the FIN
-                    payload = self.snap2()
-                    print(f"payload2 : {payload}")
-                    print(777, self.task2_state)
-                    if self.task2_state == Task2State.GOING_TO_FIRST_OBSTACLE:
-                        print("kl12j3lk12j3kljasd")
-                        if payload[0] == 'left': # Left
-                            self.stm_service.send_message("T2200")
-                            time.sleep(0.1)
-                            self.stm_service.send_message("#####")
-                        elif payload[0] == 'right': # Right
-                            self.stm_service.send_message("T2201")
-                            time.sleep(0.1)
-                            self.stm_service.send_message("#####")
-                        self.task2_state = Task2State.GOING_TO_SECOND_OBSTACLE
-                    elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
-                        if payload[0] == 'left': # Left
-                            self.stm_service.send_message("T2300")
-                            time.sleep(0.1)
-                            self.stm_service.send_message("#####")
-                        elif payload[0] == 'right': # Right
-                            self.stm_service.send_message("T2301")
-                            time.sleep(0.1)
-                            self.stm_service.send_message("#####")
-                        self.task2_state = Task2State.FINISH
-                    else:
-                        print("Finish task 2")
-                        self.android_service.send_message("FINISH TASK 2")
+
+                    snap_result = self.snap2()
+                    request_id = snap_result[2]
+
+                    # payload = self.snap2()
+                    # print(f"payload2 : {payload}")
+                    # print(777, self.task2_state)
+                    # if self.task2_state == Task2State.GOING_TO_FIRST_OBSTACLE:
+                    #     print("kl12j3lk12j3kljasd")
+                    #     if payload[0] == 'left': # Left
+                    #         self.stm_service.send_message("T2200")
+                    #         time.sleep(0.1)
+                    #         self.stm_service.send_message("#####")
+                    #     elif payload[0] == 'right': # Right
+                    #         self.stm_service.send_message("T2201")
+                    #         time.sleep(0.1)
+                    #         self.stm_service.send_message("#####")
+                    #     self.task2_state = Task2State.GOING_TO_SECOND_OBSTACLE
+                    # elif self.task2_state == Task2State.GOING_TO_SECOND_OBSTACLE:
+                    #     if payload[0] == 'left': # Left
+                    #         self.stm_service.send_message("T2300")
+                    #         time.sleep(0.1)
+                    #         self.stm_service.send_message("#####")
+                    #     elif payload[0] == 'right': # Right
+                    #         self.stm_service.send_message("T2301")
+                    #         time.sleep(0.1)
+                    #         self.stm_service.send_message("#####")
+                    #     self.task2_state = Task2State.FINISH
+                    # else:
+                    #     print("Finish task 2")
+                    #     self.android_service.send_message("FINISH TASK 2")
 
                 parse_stm_message(message, self.stm_service)
         except Exception as e:
@@ -379,6 +677,7 @@ class CommunicationManager:
         response = requests.post(ALGO_POST_PATH, json=json_data)
         self.algo_path = self.group_commands(response.json())
         self.obstacles = response.json().get("obstacle_id_list")
+        self.total_obstacles = len(self.obstacles)
         self.final_positions = self.extract_snap_positions(response.json())
         self.pop_algo_path_to_stm()
         self.current_task = Task.TASK1
@@ -425,6 +724,7 @@ class CommunicationManager:
         # return
 
         while True:
+            self.check_inference_result()
             # Process the message queues.
             self.process_android_queue()
             self.process_stm_queue()
@@ -518,7 +818,7 @@ class CommunicationManager:
         if payload[0] == "Bullseye":
             return True
 
-    def snap(self) -> Tuple[str, str, str]:
+    def snap(self) -> Tuple[str, float, str]:
         print("Snapping picture 1")
         for i in range(RETRY_LIMIT):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -529,106 +829,165 @@ class CommunicationManager:
             self.picam2.capture_file(image_path)
             # self.picam2.close()
 
-            results = self.model1(image_path)
-            detections = []
-            max_confidence = 0
-            max_label = None
-            max_result = None
+            request_id = f"req_{self.next_request_id}"
+            self.next_request_id += 1
 
-            for result in results:
-                for box in result.boxes:
-                    confidence = float(box.conf)
-                    if confidence > CONFIDENCE_THRESHOLD: 
-                        label = result.names[int(box.cls)]
-                        detections.append({"label": label, "confidence": confidence})
-                        print("Inference : ", label, confidence)
-
-                        if confidence > max_confidence:
-                            max_confidence = confidence
-                            max_label = label
-                            max_result = result
+            # Store initial information in pending requests
+            closest_obstacle = self.obstacles[0] if self.obstacles and len(self.obstacles) > 0 else None
+            self.pending_requests[request_id] = {
+                'timestamp': timestamp,
+                'image_path': image_path,
+                'status': 'pending',
+                'obstacle_id': closest_obstacle,
+                'task_type': 'task1'
+            }
             
-            if max_label is not None:
-                # Detected left or right
-                if max_label == "left" or max_label == "right":
-                    # Use model2 on the same image
-                    results2 = self.model2(image_path)
-                    max_confidence2 = 0
-                    max_label2 = None
-                    max_result2 = None
+            # Queue the image for processing
+            self.image_queue.put({
+                'image_path': image_path,
+                'timestamp': timestamp,
+                'request_id': request_id,
+                'obstacle_id': closest_obstacle,
+                'task_type': 'task1'
+            })
+
+            return ('PENDING', 0, request_id)
+
+        #     results = self.model1(image_path)
+        #     detections = []
+        #     max_confidence = 0
+        #     max_label = None
+        #     max_result = None
+
+        #     for result in results:
+        #         for box in result.boxes:
+        #             confidence = float(box.conf)
+        #             if confidence > CONFIDENCE_THRESHOLD: 
+        #                 label = result.names[int(box.cls)]
+        #                 detections.append({"label": label, "confidence": confidence})
+        #                 print("Inference : ", label, confidence)
+
+        #                 if confidence > max_confidence:
+        #                     max_confidence = confidence
+        #                     max_label = label
+        #                     max_result = result
+            
+        #     if max_label is not None:
+        #         # Detected left or right
+        #         if max_label == "left" or max_label == "right":
+        #             # Use model2 on the same image
+        #             results2 = self.model2(image_path)
+        #             max_confidence2 = 0
+        #             max_label2 = None
+        #             max_result2 = None
                     
-                    # Get the max of the results
-                    for result in results2:
-                        for box in result.boxes:
-                            confidence = float(box.conf)
-                            if confidence > CONFIDENCE_THRESHOLD:
-                                label = result.names[int(box.cls)]
-                                print("Model2 Inference : ", label, confidence)
+        #             # Get the max of the results
+        #             for result in results2:
+        #                 for box in result.boxes:
+        #                     confidence = float(box.conf)
+        #                     if confidence > CONFIDENCE_THRESHOLD:
+        #                         label = result.names[int(box.cls)]
+        #                         print("Model2 Inference : ", label, confidence)
                                 
-                                if confidence > max_confidence2:
-                                    max_confidence2 = confidence
-                                    max_label2 = label
-                                    max_result2 = result
+        #                         if confidence > max_confidence2:
+        #                             max_confidence2 = confidence
+        #                             max_label2 = label
+        #                             max_result2 = result
                     
-                    # If model2 found something with confidence above threshold, use their left/right instead
-                    if max_label2 is not None:
-                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}_model2.jpg"
-                        max_result2.save(output_image_path)
-                        print(f"✅ Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
-                        # Append the picture with bounding boxes from model2
-                        self.pictures.append(output_image_path)
-                        return (max_label2, max_confidence2)
-                    else:
-                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
-                        max_result.save(output_image_path)
-                        print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
-                        # Append the picture with bounding boxes into it
-                        self.pictures.append(output_image_path)
-                        return (max_label, max_confidence)
+        #             # If model2 found something with confidence above threshold, use their left/right instead
+        #             if max_label2 is not None:
+        #                 output_image_path = f"{OUTPUT_DIR}/output_{timestamp}_model2.jpg"
+        #                 max_result2.save(output_image_path)
+        #                 print(f"✅ Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
+        #                 # Append the picture with bounding boxes from model2
+        #                 self.pictures.append(output_image_path)
+        #                 return (max_label2, max_confidence2)
+        #             else:
+        #                 output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+        #                 max_result.save(output_image_path)
+        #                 print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+        #                 # Append the picture with bounding boxes into it
+        #                 self.pictures.append(output_image_path)
+        #                 return (max_label, max_confidence)
 
-                # Not left or right, just use model 1 
-                else:
-                    output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
-                    max_result.save(output_image_path)
-                    print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
-                    # Append the picture with bounding boxes into it
-                    self.pictures.append(output_image_path)
-                    return (max_label, max_confidence)
+        #         # Not left or right, just use model 1 
+        #         else:
+        #             output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+        #             max_result.save(output_image_path)
+        #             print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+        #             # Append the picture with bounding boxes into it
+        #             self.pictures.append(output_image_path)
+        #             return (max_label, max_confidence)
 
-        # Continue, to just go next
-        print("Returning the default value ('NA', 0) to continue")
-        # Append the picture that has no bounding boxes into it
-        self.pictures.append(image_path)
-        return ('NA', 0)
+        # # Continue, to just go next
+        # print("Returning the default value ('NA', 0) to continue")
+        # # Append the picture that has no bounding boxes into it
+        # self.pictures.append(image_path)
+        # return ('NA', 0)
     
+    def snap2(self) -> Tuple[str, float, str]:
+        """
+        Similar to snap() but for task 2, returns results asynchronously
+        """
+        print("Snapping task 2 picture for background processing")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
+        
+        self.picam2.start()
+        time.sleep(2)
+        self.picam2.capture_file(image_path)
+        
+        # Generate a unique request ID
+        request_id = f"req_{self.next_request_id}"
+        self.next_request_id += 1
+        
+        # Store initial information in pending requests
+        self.pending_requests[request_id] = {
+            'timestamp': timestamp,
+            'image_path': image_path,
+            'status': 'pending',
+            'task_type': 'task2'
+        }
+        
+        # Queue the image for processing
+        self.image_queue.put({
+            'image_path': image_path,
+            'timestamp': timestamp,
+            'request_id': request_id,
+            'task_type': 'task2'
+        })
+        
+        # Return immediately with a placeholder and the request ID
+        return ('PENDING', 0, request_id)
+
     # This snap is for task 2
-    def snap2(self) -> Tuple[str, str]:
-        print("Snapping picture 2")
-        for i in range(RETRY_LIMIT):
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
+    # def snap2(self) -> Tuple[str, str]:
+    #     print("Snapping picture 2")
+    #     for i in range(RETRY_LIMIT):
+    #         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    #         image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
 
-            self.picam2.start()
-            time.sleep(2)
-            self.picam2.capture_file(image_path)
+    #         self.picam2.start()
+    #         time.sleep(2)
+    #         self.picam2.capture_file(image_path)
 
-            results = self.model2(image_path)
-            detections = []
-            for result in results:
-                for box in result.boxes:
-                    confidence = float(box.conf)
-                    if confidence > CONFIDENCE_THRESHOLD: 
-                        label = result.names[int(box.cls)]
-                        detections.append({"label": label, "confidence": confidence})
-                        print("Inference : ", label, confidence)
-                        output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
-                        result.save(output_image_path)
-                        # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
-                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
-                        return (label, confidence)
-        # Continue, to just go next
-        print("Returning the default value (39, 1) to continue")
-        return ('39', 1)
+    #         results = self.model2(image_path)
+    #         detections = []
+    #         for result in results:
+    #             for box in result.boxes:
+    #                 confidence = float(box.conf)
+    #                 if confidence > CONFIDENCE_THRESHOLD: 
+    #                     label = result.names[int(box.cls)]
+    #                     detections.append({"label": label, "confidence": confidence})
+    #                     print("Inference : ", label, confidence)
+    #                     output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+    #                     result.save(output_image_path)
+    #                     # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
+    #                     print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
+    #                     return (label, confidence)
+    #     # Continue, to just go next
+    #     print("Returning the default value (39, 1) to continue")
+    #     return ('39', 1)
 
     def reconnect_android(self) -> None:
         """
