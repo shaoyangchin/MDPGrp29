@@ -60,4 +60,4 @@ class Direction(Enum):
     WEST = 3
 
 
-CONFIDENCE_THRESHOLD = 0.7
+CONFIDENCE_THRESHOLD = 0.01

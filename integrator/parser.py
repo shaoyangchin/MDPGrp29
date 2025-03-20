@@ -8,17 +8,17 @@ from stm import STMSerialService
 
 def convert_direction_to_stm(direction: int) -> str:
     if direction == 1:
-        return "FC010"
+        return "FC100"
     elif direction == 2:
-        return "BC010"
+        return "BC100"
     elif direction == 3:
-        return "FL090"
+        return "FL180"
     elif direction == 4:
-        return "FR090"
+        return "FR180"
     elif direction == 5:
-        return "BL090"
+        return "BL180"
     elif direction == 6:
-        return "BR090"
+        return "BR180"
 
 def parse_android_message(message: str, grid: ObstacleGrid, stm_service: Optional[STMSerialService]):
     """

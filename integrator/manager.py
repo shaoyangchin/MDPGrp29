@@ -15,6 +15,7 @@ from ultralytics import YOLO
 from constants import Direction
 from multiprocessing import Queue
 from parser import parse_android_message, parse_stm_message
+import numpy as np
 
 class State(Enum):
     IDLE = auto()
@@ -67,6 +68,14 @@ class CommunicationManager:
         self.picam2.configure(self.picam2.create_still_configuration())
         # Set the STM service's robot update callback to update the obstacle grid.
         self.stm_service.robot_update_callback = self.update_robot_location
+        #self.picam2.set_controls({"LensPosition":4.0})     
+        self.picam2.start()
+        time.sleep(2)
+        # Run dummy inference to warm-up the model
+        print("Running dummy inference for model warm-up...")
+        dummy_frame = np.zeros((416, 416, 3), dtype=np.uint8)  # Create a black dummy frame (416x416 RGB)
+        self.model2(dummy_frame, classes=[22, 25])  # Run inference with the dummy frame
+        print("Dummy inference complete. Model is ready.")
 
     def update_robot_location(self, x: int, y: int, direction: Direction) -> None:
         """
@@ -191,8 +200,10 @@ class CommunicationManager:
                     self.android_service.send_message("FINISHED COMPUTING ALGO")
                     continue
                 
+                print(123, message)
                 # Otherwise, can parse the message
                 parse_android_message(message, self.android_service.obstacle_grid, self.stm_service)
+
                 if message == "START1":
                     print("ASKLDJASLKDJ")
                     # Send over the initial batch of commands
@@ -293,6 +304,9 @@ class CommunicationManager:
                     else:
                         print("Finish task 2")
                         self.android_service.send_message("FINISH TASK 2")
+                        self.current_task = Task.WAITING
+                        self.task2_state = Task2State.GOING_TO_FIRST_OBSTACLE
+                        self.stitch_pictures() 
 
                 parse_stm_message(message, self.stm_service)
         except Exception as e:
@@ -406,7 +420,7 @@ class CommunicationManager:
         """
 
         # Calibrate the STM by default
-        # self.calibrate_stm(indoor=False)
+        # self.calibrate_stm(indoor=True)
 
         # json_data = self.test_grid_3()
 
@@ -422,8 +436,6 @@ class CommunicationManager:
 
         # commands = [
         #      "FC050",
-        #      "TOXXX",
-        #      "FC100",
         #  ]
         # for command in commands:
         #      self.stm_service.send_message(command)
@@ -431,7 +443,9 @@ class CommunicationManager:
         # self.stm_service.send_message("#####")
         # 
         # return 
-
+        #self.calibrate_stm(indoor=True)
+        #time.sleep(10)
+        #self.android_message_queue.put("START2")
         while True:
             # Process the message queues.
             self.process_android_queue()
@@ -526,6 +540,89 @@ class CommunicationManager:
         if payload[0] == "Bullseye":
             return True
 
+    # def snap(self) -> Tuple[str, str, str]:
+    #     print("Snapping picture 1")
+    #     for i in range(RETRY_LIMIT):
+    #         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    #         image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
+
+    #         self.picam2.start()
+    #         time.sleep(2)
+    #         self.picam2.capture_file(image_path)
+    #         # self.picam2.close()
+
+    #         results = self.model1(image_path, classes=[0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30])
+    #         detections = []
+    #         max_confidence = 0
+    #         max_label = None
+    #         max_result = None
+
+    #         for result in results:
+    #             for box in result.boxes:
+    #                 confidence = float(box.conf)
+    #                 if confidence > CONFIDENCE_THRESHOLD: 
+    #                     label = result.names[int(box.cls)]
+    #                     detections.append({"label": label, "confidence": confidence})
+    #                     print("Inference : ", label, confidence)
+
+    #                     if confidence > max_confidence:
+    #                         max_confidence = confidence
+    #                         max_label = label
+    #                         max_result = result
+            
+    #         if max_label is not None:
+    #             # Detected left or right
+    #             if max_label == "left" or max_label == "right":
+    #                 # Use model2 on the same image
+    #                 results2 = self.model2(image_path)
+    #                 max_confidence2 = 0
+    #                 max_label2 = None
+    #                 max_result2 = None
+                    
+    #                 # Get the max of the results
+    #                 for result in results2:
+    #                     for box in result.boxes:
+    #                         confidence = float(box.conf)
+    #                         if confidence > CONFIDENCE_THRESHOLD:
+    #                             label = result.names[int(box.cls)]
+    #                             print("Model2 Inference : ", label, confidence)
+                                
+    #                             if confidence > max_confidence2:
+    #                                 max_confidence2 = confidence
+    #                                 max_label2 = label
+    #                                 max_result2 = result
+                    
+    #                 # If model2 found something with confidence above threshold, use their left/right instead
+    #                 if max_label2 is not None:
+    #                     output_image_path = f"{OUTPUT_DIR}/output_{timestamp}_model2.jpg"
+    #                     max_result2.save(output_image_path)
+    #                     print(f"✅ Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
+    #                     # Append the picture with bounding boxes from model2
+    #                     self.pictures.append(output_image_path)
+    #                     return (max_label2, max_confidence2)
+    #                 else:
+    #                     output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+    #                     max_result.save(output_image_path)
+    #                     print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+    #                     # Append the picture with bounding boxes into it
+    #                     self.pictures.append(output_image_path)
+    #                     return (max_label, max_confidence)
+
+    #             # Not left or right, just use model 1 
+    #             else:
+    #                 output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
+    #                 max_result.save(output_image_path)
+    #                 print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+    #                 # Append the picture with bounding boxes into it
+    #                 self.pictures.append(output_image_path)
+    #                 return (max_label, max_confidence)
+
+    #     # Continue, to just go next
+    #     print("Returning the default value ('NA', 0) to continue")
+    #     # Append the picture that has no bounding boxes into it
+    #     self.pictures.append(image_path)
+    #     return ('NA', 0)
+
     def snap(self) -> Tuple[str, str, str]:
         print("Snapping picture 1")
         for i in range(RETRY_LIMIT):
@@ -538,90 +635,116 @@ class CommunicationManager:
             # self.picam2.close()
 
             results = self.model1(image_path, classes=[0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30])
-            detections = []
-            max_confidence = 0
+            valid_detections = []
             max_label = None
             max_result = None
 
+            # Process all detections from model1
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
                     if confidence > CONFIDENCE_THRESHOLD: 
                         label = result.names[int(box.cls)]
-                        detections.append({"label": label, "confidence": confidence})
-                        print("Inference : ", label, confidence)
-
-                        if confidence > max_confidence:
-                            max_confidence = confidence
-                            max_label = label
-                            max_result = result
+                        # Get the bounding box coordinates
+                        x1, y1, x2, y2 = box.xyxy[0].tolist()  # Box coordinates in (x1, y1, x2, y2) format
+                        width = x2 - x1
+                        height = y2 - y1
+                        area = width * height
+                        
+                        valid_detections.append({
+                            "label": label, 
+                            "confidence": confidence,
+                            "area": area,
+                            "result": result
+                        })
+                        print("Inference : ", label, confidence, "area:", area)
             
-            if max_label is not None:
-                # Detected left or right
+            # If we have valid detections
+            if valid_detections:
+                # Sort by area - largest first
+                valid_detections.sort(key=lambda x: x["area"], reverse=True)
+                largest_detection = valid_detections[0]
+                max_label = largest_detection["label"]
+                max_result = largest_detection["result"]
+                max_confidence = largest_detection["confidence"]
+                
+                # Special handling for left/right detections - try model2
                 if max_label == "left" or max_label == "right":
                     # Use model2 on the same image
                     results2 = self.model2(image_path)
-                    max_confidence2 = 0
-                    max_label2 = None
-                    max_result2 = None
+                    valid_detections2 = []
                     
-                    # Get the max of the results
+                    # Process all detections from model2
                     for result in results2:
                         for box in result.boxes:
                             confidence = float(box.conf)
                             if confidence > CONFIDENCE_THRESHOLD:
                                 label = result.names[int(box.cls)]
-                                print("Model2 Inference : ", label, confidence)
+                                # Get the bounding box coordinates
+                                x1, y1, x2, y2 = box.xyxy[0].tolist()
+                                width = x2 - x1
+                                height = y2 - y1
+                                area = width * height
                                 
-                                if confidence > max_confidence2:
-                                    max_confidence2 = confidence
-                                    max_label2 = label
-                                    max_result2 = result
+                                valid_detections2.append({
+                                    "label": label, 
+                                    "confidence": confidence,
+                                    "area": area,
+                                    "result": result
+                                })
+                                print("Model2 Inference : ", label, confidence, "area:", area)
                     
-                    # If model2 found something with confidence above threshold, use their left/right instead
-                    if max_label2 is not None:
+                    # If model2 found something with confidence above threshold
+                    if valid_detections2:
+                        # Sort model2 detections by area - largest first
+                        valid_detections2.sort(key=lambda x: x["area"], reverse=True)
+                        largest_detection2 = valid_detections2[0]
+                        
                         output_image_path = f"{OUTPUT_DIR}/output_{timestamp}_model2.jpg"
-                        max_result2.save(output_image_path)
-                        print(f"✅ Model2 Detected '{max_label2}' with {max_confidence2:.2f} confidence (highest).")
+                        largest_detection2["result"].save(output_image_path)
+                        print(f"✅ Model2 Detected '{largest_detection2['label']}' with {largest_detection2['confidence']:.2f} confidence, area: {largest_detection2['area']:.2f} (largest).")
                         # Append the picture with bounding boxes from model2
                         self.pictures.append(output_image_path)
-                        return (max_label2, max_confidence2)
+                        return (largest_detection2["label"], largest_detection2["confidence"])
                     else:
                         output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
                         max_result.save(output_image_path)
-                        print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+                        print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence, area: {largest_detection['area']:.2f} (largest).")
                         # Append the picture with bounding boxes into it
                         self.pictures.append(output_image_path)
                         return (max_label, max_confidence)
-
-                # Not left or right, just use model 1 
+                
+                # Not left or right, just use model 1 result
                 else:
                     output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
                     max_result.save(output_image_path)
-                    print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence (highest).")
+                    print(f"✅ Detected '{max_label}' with {max_confidence:.2f} confidence, area: {largest_detection['area']:.2f} (largest).")
                     # Append the picture with bounding boxes into it
                     self.pictures.append(output_image_path)
                     return (max_label, max_confidence)
 
-        # Continue, to just go next
+        # Continue, to just go next if no detection after all retries
         print("Returning the default value ('NA', 0) to continue")
         # Append the picture that has no bounding boxes into it
         self.pictures.append(image_path)
         return ('NA', 0)
     
+    
     # This snap is for task 2
     def snap2(self) -> Tuple[str, str]:
+        start_time = time.time()
         print("Snapping picture 2")
+        output_image_path = ""
+
         for i in range(RETRY_LIMIT):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             image_path = f"{SAVE_DIR}/image_{timestamp}.jpg"
 
-            self.picam2.start()
-            time.sleep(2)
-            self.picam2.capture_file(image_path)
-
-            results = self.model2(image_path, classes=[22,25])
+            #self.picam2.start()
+            #time.sleep(0.5)
             detections = []
+            self.picam2.capture_file(image_path)
+            results = self.model2(image_path, classes=[22,25])
             for result in results:
                 for box in result.boxes:
                     confidence = float(box.conf)
@@ -632,11 +755,58 @@ class CommunicationManager:
                         output_image_path = f"{OUTPUT_DIR}/output_{timestamp}.jpg"
                         result.save(output_image_path)
                         # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
-                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
-                        return (label, confidence)
+                        #print(f"✅ Detected '{label}' with {confidence:.2f} confidence.")
+                        end_time = time.time()
+                        total_time = end_time - start_time
+                        print(f"snap2 time taken: {total_time:.2f} seconds")
+
+            print(f"detections:{detections}")
+            if detections:
+                print("Returning from colored image")
+                max_confidence_detection = max(detections, key=lambda x: x["confidence"])
+                max_label = max_confidence_detection["label"]
+                max_confidence = max_confidence_detection["confidence"]
+                self.pictures.append(output_image_path)
+                return (max_label, max_confidence)
+
+            print("No detection, converting to grayscale")
+            gray_image_path = f"{SAVE_DIR}/gray_image_{timestamp}.jpg"
+            with Image.open(image_path) as img:
+                gray_img = img.convert("L")
+                gray_img.save(gray_image_path)
+            results_gray = self.model2(gray_image_path,classes=[22,25])
+            print("hello0")
+            for result in results_gray:
+                print("hello0.5")
+                print(f"result:{result}")
+                print(123, result.boxes)
+                for box in result.boxes:
+                    confidence = float(box.conf)
+                    print("hello1")
+                    if confidence > CONFIDENCE_THRESHOLD: 
+                        print("hello2")
+                        label = result.names[int(box.cls)]
+                        detections.append({"label": label, "confidence": confidence})
+                        print("Inference (grayscale): ", label, confidence)
+                        output_image_path = f"{OUTPUT_DIR}/output_gray_{timestamp}.jpg"
+                        result.save(output_image_path)
+                        # print(f"🖼️ Detection completed! Output saved as {output_image_path}")
+                        print(f"✅ Detected '{label}' with {confidence:.2f} confidence. (grayscale)")
+                        end_time = time.time()
+                        total_time = end_time - start_time
+                        print(f"snap2 time taken: {total_time:.2f} seconds")
+
+            if detections:
+                print("Returning from grayscale image")
+                max_confidence_detection = max(detections, key=lambda x: x["confidence"])
+                max_label = max_confidence_detection["label"]
+                max_confidence = max_confidence_detection["confidence"]
+                self.pictures.append(output_image_path)
+                return (max_label, max_confidence)
+                
         # Continue, to just go next
-        print("Returning the default value (39, 1) to continue")
-        return ('39', 1)
+        print("Returning the default value (left, 1) to continue")
+        return ('left', 1)
 
     def reconnect_android(self) -> None:
         """
@@ -665,6 +835,7 @@ class CommunicationManager:
 
 # Example usage:
 if __name__ == "__main__":
+
     # Assumption: STM connects before Android
     android_message_queue = Queue()
     stm_message_queue = Queue()
